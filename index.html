@@ -26,7 +26,7 @@
 </header>
 <section id="hero"><p id="title"></p><div><p id="now"></p><p id="next"></p></div><div id="shape"></div><p id="meta"></p><div class="row bt"><button class="go" id="leer"><i data-i="text"></i>Letra y acordes</button><button id="hear"><i data-i="sound"></i>Oír acorde</button><button id="fix"><i data-i="edit"></i>Corregir</button></div>
 <div id="edit" class="card" hidden><div class="row"><select id="er" aria-label="Nota"></select><select id="eq" aria-label="Tipo"></select><button id="e1">Cambiar aquí</button><button id="eall">En toda la canción</button></div></div></section>
-<details id="opts" class="card"><summary><i data-i="dial"></i>Cómo verlos<span id="osum"></span></summary><div class="in"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
+<div class="lado"><details id="opts" class="card"><summary><i data-i="dial"></i>Cómo verlos<span id="osum"></span></summary><div class="in"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
 <label class="f"><span>Nombres</span><select id="nota"><option value="es">Do Re Mi</option><option value="en">C D E</option><option value="num">Grados (I IV V)</option></select></label>
 <label class="f"><span>Acordes</span><select id="simple"><option value="0">Completos</option><option value="1">Simples, sin séptimas</option></select></label>
 <div class="f"><span>Tono</span><div class="step"><button data-s="tr" data-d="-1" aria-label="Bajar medio tono">−</button><output id="o-tr"></output><button data-s="tr" data-d="1" aria-label="Subir medio tono">+</button></div></div>
@@ -35,7 +35,7 @@
 <div class="f" id="f-shift"><span>Inicio de compás</span><button id="shift">Mover un tiempo</button></div>
 </div></details>
 <details id="pistas" class="card pan" hidden><summary><i data-i="dial"></i>Pistas<span id="psum"></span></summary><div id="pbody"></div></details>
-<details id="datos" class="card pan" hidden><summary><i data-i="text"></i>Ficha<span id="dsum"></span></summary><div id="dbody"></div></details>
+<details id="datos" class="card pan" hidden><summary><i data-i="text"></i>Ficha<span id="dsum"></span></summary><div id="dbody"></div></details></div>
 <main style="margin-top:26px"><div class="row" style="justify-content:space-between"><h2 id="gt"></h2><button id="copy"><i data-i="copy"></i>Copiar</button></div><div id="grid"></div><button class="wide" id="practice" style="margin-top:22px"><i data-i="ear"></i>Practicar esta canción</button>
 <div id="usedwrap" style="margin-top:30px"><h2>Acordes de la canción</h2><div id="used"></div></div></main>
 <section style="margin-top:30px"><h2>Tus canciones</h2><div class="vacio" id="nosongs"><span data-q="duerme 120"></span><p class="soft">Aún no hay ninguna. Las que analices se guardan en este navegador.</p></div><div id="listas" hidden><div class="chips" id="chl" style="margin:12px 0"></div><form id="fl" class="row" hidden style="margin-bottom:12px"><input type="text" id="ln" maxlength="60" aria-label="Nombre de la lista" placeholder="Nombre de la lista" style="flex:1 1 180px"><button class="go" id="lok">Crear</button></form><div id="lt" class="row" hidden><button id="lsel"></button><button id="lren">Cambiar nombre</button><button id="ldel">Borrar lista</button></div></div><div id="songs"></div></section>
