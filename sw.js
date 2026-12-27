@@ -1,0 +1,15 @@
+// Permite abrir Batuta sin conexión. Con conexión, siempre se usa la versión más reciente.
+const V = 'batuta-1', M = 'batuta-modelo-1', F = ['./','index.html','estilo.css','config.js','base.js','quiro.js','dsp.js','sonido.js','posturas.js','partitura.js','canciones.js','repertorio.js','pistas.js','lector.js','oido.js','tocar.js','afinador.js','nube.js','app.js','lib/supabase.js','sep/acordes.js','sep/chordnet.js','sep/motor.js','manifest.webmanifest','iconos/icono-192.png','iconos/icono-512.png','fuentes/fredoka-latin-wght-normal.woff2','fuentes/figtree-latin-wght-normal.woff2'];
+// Aislar la página deja que el separador de pistas use varios núcleos
+const aisla = r => { if (!r || r.redirected || r.type === 'opaque' || r.type === 'opaqueredirect') return r; const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'same-origin'); return new Response(r.body, { status:r.status, statusText:r.statusText, headers:h }); };
+addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => skipWaiting())));
+addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('batuta-') && x !== V && x !== M && x !== 'batuta-recibido').map(x => caches.delete(x)))).then(() => clients.claim())));
+addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method === 'POST' && u.pathname.endsWith('/compartir')) return e.respondWith((async () => { const d = await e.request.formData(), c = await caches.open('batuta-recibido'), f = d.get('archivo'), t = [d.get('texto'), d.get('enlace')].find(Boolean) || ''; if (f?.size) await c.put('archivo', new Response(f, { headers:{ 'content-type':f.type, 'x-nombre':encodeURIComponent(f.name || '') } })); else await c.put('texto', new Response(t)); return Response.redirect('./#compartido', 303); })());
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(registration.scope)) return;
+  if (/\/(sep\/.*\.(onnx|wasm|mjs|json|min\.js)|lib\/pdf\..*\.mjs|lib\/(chromaprint|huella|alphaTab\.min)\.(js|wasm)|lib\/font\/.*|sonidos\/.*)$/.test(u.pathname)) return e.respondWith((async () => { const c = await caches.open(M), old = await c.match(u.href); if (old) return aisla(old); const r = await fetch(e.request); if (r.status === 200) { const k = r.clone(); e.waitUntil(c.put(u.href, k).catch(() => {})); } return aisla(r); })()); // piezas grandes: se bajan una vez
+  e.respondWith((async () => { const c = await caches.open(V), old = await c.match(e.request, { ignoreSearch:true }) || (e.request.mode === 'navigate' && await c.match('./'));
+    const net = fetch(e.request).then(r => { if (r.ok && !u.search) c.put(e.request, r.clone()); return r; }); if (!old) return aisla(await net);
+    return aisla(await Promise.race([net.catch(() => old), new Promise(ok => setTimeout(() => ok(old), 3000))])); })());
+});

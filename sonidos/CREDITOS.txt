@@ -1,0 +1,3 @@
+Piano: Salamander Grand Piano, de Alexander Holm. Licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Guitarra: tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), con grabaciones de University of Iowa Electronic Music Studios.
+Cambios: selección de notas, recorte y conversión a MP3 mono.

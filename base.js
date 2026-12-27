@@ -1,0 +1,4 @@
+// Avisos y movimiento reducido, comunes a toda la app
+const suave = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+const Aviso = (() => { let t; const $ = i => document.getElementById(i); return (txt, undo) => { clearTimeout(t); $('msg').textContent = txt; $('toast').hidden = !txt; $('undo').hidden = !undo; $('undo').onclick = () => { undo(); $('toast').hidden = true; }; if (txt) t = setTimeout(() => $('toast').hidden = true, undo ? 6000 : Math.max(3500, txt.length*70)); }; })();
+const ESCENA = `<svg class="bgs" viewBox="0 0 600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 214C90 160 170 200 260 196S430 130 600 190V260H0Z" fill="var(--monte)"/><path d="M0 240C110 206 220 250 330 232S500 206 600 232V260H0Z" fill="var(--monte2)"/><g fill="var(--luna)"><circle cx="206" cy="20" r="3"/><circle cx="330" cy="18" r="3.500"/><circle cx="560" cy="34" r="3"/><circle cx="60" cy="26" r="2.500"/></g></svg>`;
