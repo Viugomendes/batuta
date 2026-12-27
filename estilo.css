@@ -133,3 +133,12 @@ textarea{width:100%;min-height:130px;border:2px solid var(--ctl);border-radius:1
 #songs small{text-align:left}#songs button span{text-align:left}
 label.bt2{cursor:pointer;color:var(--link)}#l-docs{display:grid;gap:18px;margin-top:14px}#l-docs figure{margin:0;display:grid;gap:8px;justify-items:start}#l-docs img,#l-docs canvas{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
 .parti{width:100%;background:#fff;color:#000;border-radius:12px;overflow:hidden;padding:8px 0}#l-docs figure{min-width:0;justify-items:stretch}#l-docs figure button{justify-self:start}
+
+/* Repaso en pantalla grande y modo oscuro */
+#shape{background:light-dark(#fff,#2A1F3D);color:var(--ink);--pt:light-dark(#7440BD,#CDAEFF)}
+#an:empty{height:34px;margin:0}
+.ejs button{align-content:start;grid-template-rows:auto auto 1fr}.ejs .pr{align-self:end}
+.bars button:not(.on):not(.z){border-color:var(--ctl);border-bottom-color:light-dark(hsl(var(--h) 50% 72%),hsl(var(--h) 38% 48%))}
+input[type=range]{appearance:none;height:32px;background:none;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:light-dark(#D5C6EA,#54427A)}input[type=range]::-moz-range-track{height:8px;border-radius:9px;background:light-dark(#D5C6EA,#54427A)}input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--lila);border:2px solid var(--canto)}input[type=range]::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--lila);border:2px solid var(--canto)}
+@media(min-width:900px){#hero{grid-template-columns:minmax(0,1fr) 300px;column-gap:32px}#hero #title,#hero>div:not(#shape),#hero #meta,#hero .bt{grid-column:1}#hero #shape{grid-column:2;grid-row:1/span 4;align-self:center;justify-self:end}#now{font-size:112px}#now.long{font-size:92px}#edit{grid-column:1/-1}.sesion{min-height:min(760px,calc(100dvh - 120px))}.sesion:has(.pg)>.pg{margin-bottom:auto}.sesion:has(.pg)::after{content:"";margin-top:auto}}
+.lis{height:124px}

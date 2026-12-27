@@ -38,7 +38,7 @@ const PROGS = ['I-V-vi-IV','I-IV-V-I','vi-IV-I-V','I-vi-IV-V','ii-V-I-I','I-V-IV
 const word = { sube:'Sube', baja:'Baja', igual:'Es igual' };
 const EX = {
   dir: { n:'Sube o baja', items:['sube','baja','igual'], sets:[['Fácil',['sube','baja'],{ d:12 }],['Media',['sube','baja','igual'],{ d:4 }],['Difícil',['sube','baja','igual'],{ d:1 }]], lab:x => word[x],
-    gen(x, c) { const a = 57+R(14), d = 1+R(c.d || 4), b = a+(x === 'sube' ? d : x === 'baja' ? -d : 0); return { p:'La segunda nota, ¿sube, baja o es igual?', play:line([a, b], .75), o:c.pool.map(v => [v, word[v]]), a:x, why: x === 'igual' ? 'Eran la misma nota.' : `${word[x]} ${d} semitono${d > 1 ? 's' : ''}.` }; } },
+    gen(x, c) { const a = 57+R(14), d = 1+R(c.d || 4), b = a+(x === 'sube' ? d : x === 'baja' ? -d : 0); return { p:c.pool.includes('igual') ? 'La segunda nota, ¿sube, baja o es igual?' : 'La segunda nota, ¿sube o baja?', play:line([a, b], .75), o:c.pool.map(v => [v, word[v]]), a:x, why: x === 'igual' ? 'Eran la misma nota.' : `${word[x]} ${d} semitono${d > 1 ? 's' : ''}.` }; } },
   fin: { n:'¿Ha terminado?', items:['si','no'], lab:x => x === 'si' ? 'Ha terminado' : 'Se queda en el aire',
     gen(x) { const k = pick(KEYS), e = x === 'si' ? 'I' : pick(['V','IV','ii']), s = pick([['I','IV','V'],['I','vi','V'],['I','ii','V']]).concat(e); if (e === 'V') s[2] = 'IV'; return { p:'¿La música ha llegado a casa o se queda en el aire?', play:seq(k, s, .75), o:[['si','Ha llegado a casa'],['no','Se queda en el aire']], a:x, why: x === 'si' ? 'Acaba en el I, la tónica: reposo.' : `Acaba en el ${e}, que ${FEEL[e]}.`, after: x === 'no' ? seq(k, [e,'I'], .8) : null }; } },
   tonica: { n:'Nota de reposo', items:['M','m'], lab:x => x === 'M' ? 'En mayor' : 'En menor', free:1,
