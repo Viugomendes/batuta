@@ -40,5 +40,9 @@ gh api "repos/$login/$repo/pages" 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
   gh api -X POST "repos/$login/$repo/pages" -f "source[branch]=main" -f "source[path]=/" | Out-Null; Comprobar "activar Pages (tambien puedes hacerlo en Settings > Pages)"
 }
+# Descripcion, enlace y temas que se ven a la derecha del repositorio
+gh repo edit "$login/$repo" --description "App web para musicos: saca los acordes de tus canciones, separa las pistas, entrena el oido y afina. Gratis y en espanol." --homepage "https://$($login.ToLower()).github.io/$repo/" --add-topic "musica,acordes,guitarra,piano,ukelele,afinador,ear-training,chord-recognition,pwa,javascript"
+if ($LASTEXITCODE -ne 0) { Write-Host "No he podido poner la descripcion y los temas. Lo demas si esta subido." -ForegroundColor Yellow }
+
 Write-Host ""
 Write-Host "Listo. En un par de minutos estara en https://$($login.ToLower()).github.io/$repo/" -ForegroundColor Green
