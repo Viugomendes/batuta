@@ -93,10 +93,11 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `sonido.js`, `sonidos/` | Piano, guitarra y guardado local |
 | `biblioteca.js` | Tus canciones y tus listas |
 | `cifra.js` | Saca título, artista y tono de lo que se pega o se comparte |
-| `canciones.js`, `lector.js`, `posturas.js` | La canción abierta, cifras y posturas |
+| `canciones.js`, `lector.js`, `ritmo.js`, `posturas.js` | La canción abierta y su barra de herramientas, el rasgueo sugerido y las posturas |
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
 | `partitura.js` | Partituras |
 | `oido.js`, `tocar.js`, `afinador.js` | Los otros tres apartados |
+| `tono.js` | Oye una cuerda y dice cuánto le falta: quita el ruido de fondo, busca el periodo y sigue la nota |
 | `quiro.js` | Mascota en pixel art e iconos |
 | `nube.js`, `config.js` | Copia de seguridad y sincronización opcional |
 

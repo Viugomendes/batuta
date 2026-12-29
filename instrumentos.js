@@ -74,6 +74,7 @@ const VISTAS = { piano, guitarra, bateria };
 
 /* ---------- Dedos, ratón y teclado ---------- */
 const bajo = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#instr [data-t]')?.dataset.t ?? null;
+SinLupa(box, '.is');
 box.addEventListener('pointerdown', e => { if (!vista || !e.target.closest('.is svg')) return; if (e.pointerType === 'mouse' && e.button) return; const id = bajo(e); if (id == null) return; e.preventDefault(); try { e.target.releasePointerCapture(e.pointerId); } catch {} dedos.set(e.pointerId, { id, x:e.clientX }); vista.pulsa(id); });
 addEventListener('pointermove', e => { const d = dedos.get(e.pointerId); if (!d || !vista) return;
   if (vista.cuerdas) { const r = q('.cds')?.getBoundingClientRect(); if (!r) return; const w = r.width/6, a = (d.x-r.left)/w, b = (e.clientX-r.left)/w, S = [0,1,2,3,4,5].filter(s => (a < s+.5) !== (b < s+.5)); d.x = e.clientX; (b > a ? S : S.reverse()).forEach(s => vista.pulsa('c'+s)); return; } // cada cuerda que cruza el dedo, aunque vaya rápido
@@ -88,6 +89,6 @@ box.addEventListener('click', e => { const b = e.target.closest('button'), d = b
   else if ('pedal' in d) { pf.pedal = !pf.pedal; guarda(); b.setAttribute('aria-pressed', pf.pedal); if (!pf.pedal) for (const id of [...sonando.keys()]) if (![...dedos.values()].some(x => x.id === id)) calla(id, .09); } else if ('sigue' in d) { pf.sigue = !pf.sigue; guarda(); b.setAttribute('aria-pressed', pf.sigue); } else if (d.a) vista.elige(+d.a); });
 let ancho = innerWidth; addEventListener('resize', () => { if (!box.hidden && innerWidth !== ancho) { ancho = innerWidth; pinta(); } });
 C.alAbrir.push(() => { if (!box.hidden && enCancion()) { elegido = null; pinta(); } });
-document.addEventListener('click', e => { const k = e.target.closest('[data-instr]')?.dataset.instr; if (k != null) abre(k); });
+document.addEventListener('click', e => { const k = e.target.closest('[data-instr]')?.dataset.instr; if (k != null) { Panel.cierra(); abre(k); } });
 return { abre, cierra, ico, lista:TODOS };
 })();

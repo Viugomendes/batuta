@@ -7,41 +7,59 @@ const T = { Guitarra: { 'Estándar':[40,45,50,55,59,64], 'Medio tono abajo':[39,
   Bajo: { '4 cuerdas':[28,33,38,43], '5 cuerdas':[23,28,33,38,43], '6 cuerdas':[23,28,33,38,43,48], 'Drop D':[26,33,38,43], 'Medio tono abajo':[27,32,37,42] },
   Ukelele: { 'Estándar (Sol agudo)':[67,60,64,69], 'Sol grave':[55,60,64,69], 'Barítono':[50,55,59,64], 'Un tono arriba':[69,62,66,71] }, 'Cromático': { 'Cualquier nota':[] } };
 let o = Object.assign({ i:'Guitarra', t:'Estándar', a:440 }, Datos.get('afinador', {})); if (!T[o.i]?.[o.t]) o = { i:'Guitarra', t:'Estándar', a:440 };
-let sel = null, mic = null, timer, hist = [], nace = 0, desde = 0, fuera = 0, dicho = 0, cual = null, ok = false, wake = null, done = new Set();
-const arco = (a, b, r = 122) => { const p = d => { const t = (d-90)*Math.PI/180; return (150+r*Math.cos(t)).toFixed(1)+' '+(150+r*Math.sin(t)).toFixed(1); }; return `M${p(a)}A${r} ${r} 0 0 1 ${p(b)}`; }, GR = 1.6; // grados por centésima
-$('s-afinador').innerHTML = `<h1>Afinador</h1><div class="ins" role="group" aria-label="Instrumento" style="margin-top:14px">${Object.keys(T).map(k => `<button data-ins="${k}">${k}</button>`).join('')}</div>
-<section id="af"><svg class="arc" viewBox="0 0 300 178" fill="none" aria-hidden="true"><path class="pista" d="${arco(-80,80)}" stroke-width="26" stroke-linecap="round"/><path class="zona" d="${arco(-4*GR,4*GR)}" stroke-width="26"/>${[-50,-40,-30,-20,-10,10,20,30,40,50].map(c => `<path d="M150 ${c%50 ? 46 : 42}V52" stroke="currentColor" stroke-width="3" stroke-linecap="round" transform="rotate(${c*GR} 150 150)" opacity=".55"/>`).join('')}<g class="aguja"><path d="M150 100L150 20" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="150" cy="28" r="15" fill="#FFC53D" stroke="#2B1A45" stroke-width="4"/></g><text x="22" y="170" fill="currentColor" font-size="14" font-weight="700" text-anchor="middle">Baja</text><text x="278" y="170" fill="currentColor" font-size="14" font-weight="700" text-anchor="middle">Alta</text></svg><p id="an"></p><p id="ah">Pulsa y toca una cuerda</p><p id="av" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p><button id="ago" class="go"></button></section>
-<div id="ss"></div><p class="soft" id="sh" style="text-align:center;max-width:52ch;margin:auto"></p>
-<div class="card row" style="margin-top:20px;gap:16px;justify-content:center"><label class="f"><span>Afinación</span><select id="at"></select></label><div class="f"><span>La de referencia</span><div class="step"><button id="a-" aria-label="Bajar referencia">−</button><output id="ar"></output><button id="a+" aria-label="Subir referencia">+</button></div></div></div>
-<p style="text-align:center;margin-top:18px"><a href="#oido" style="font-weight:700;display:inline-block;padding:12px">Aprende a afinar de oído</a></p>`;
-const strings = () => T[o.i][o.t];
+let sel = null, mic = null, timer, raf = 0, desde = 0, fuera = 0, dicho = 0, cual = null, ok = false, wake = null, done = new Set(), mute = 0, pide = 0, oido = null, meta = null, pos = 0, nivel = 0;
+// La regla se estira en el centro: 5 centésimas ya se ven claras, y 50 siguen cabiendo
+const sitio = c => Math.sign(c)*Math.min(1, Math.abs(c)/50)**.75, quieto = matchMedia('(prefers-reduced-motion:reduce)');
+$('s-afinador').innerHTML = `<div class="afc"><h1>Afinador</h1><button id="ap" data-panel="p-af"><span id="ai"></span>${Ico('dial')}</button></div>
+<section id="af"><div class="afb"><p id="as" hidden><i></i><i></i><i></i><i></i><i></i><span>Te escucho</span></p><button id="ago" class="go"></button></div>
+<div id="ar" aria-hidden="true">${[-50,-20,-10,-5,5,10,20,50].map(c => `<i style="left:${50+sitio(c)*50}%"${Math.abs(c) > 10 ? ' class="g"' : ''}></i>`).join('')}<b></b><span id="am"></span></div><p class="afl" aria-hidden="true"><span></span><span></span></p>
+<div class="afn"><p id="an"></p><p id="ad"></p></div><p id="ah"></p><p id="av" role="status" class="oculto"></p>
+<div id="cu"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true"></svg><div id="ss" role="group" aria-label="Cuerdas"></div></div></section>
+<div id="sh"></div>`;
+$('af-ins').innerHTML = Object.keys(T).map(k => `<button data-ins="${k}">${k}</button>`).join('');
+const strings = () => T[o.i][o.t], una = (n, a, b) => n+' '+(n === 1 ? a : b);
 function draw() {
-  document.querySelectorAll('[data-ins]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ins === o.i)); $('ss').className = 'n'+strings().length; $('at').innerHTML = Object.keys(T[o.i]).map(k => `<option>${k}</option>`).join(''); $('at').value = o.t; $('ar').textContent = o.a+' Hz'; $('ar').style.minWidth = '66px'; const s = strings();
-  $('ss').innerHTML = s.map((m, i) => `<button data-n="${i}" aria-pressed="${sel === i}" class="${done.has(i) ? 'd' : ''}">${nm(m)}<small>${s.length-i}ª</small></button>`).join(''); $('sh').textContent = s.length ? 'Toca una cuerda para oírla y fijarla; otra vez, para que la detecte sola. Las afinadas se ponen verdes.' : 'Detecta la nota más cercana, para cualquier instrumento o para la voz.';
+  const s = strings(); document.querySelectorAll('[data-ins]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ins === o.i)); $('af-t').innerHTML = Object.keys(T[o.i]).map(k => `<button data-t="${k}" aria-pressed="${k === o.t}">${k}</button>`).join(''); $('af-th').hidden = $('af-t').hidden = !s.length; $('af-a').textContent = o.a+' Hz';
+  $('ai').innerHTML = `${o.i}<small>${s.length ? o.t : 'Cualquier nota'}${o.a === 440 ? '' : ', '+o.a+' Hz'}</small>`; $('ap').setAttribute('aria-label', `${o.i}, ${o.t}. Cambiar instrumento o afinación`);
+  const [x, y] = s.length ? ['Floja','Tensa'] : ['Baja','Alta'], l = $('af').querySelectorAll('.afl span'); l[0].textContent = x; l[1].textContent = y;
+  $('cu').hidden = !s.length; $('cu').style.setProperty('--n', s.length || 1); const lo = Math.min(...s), hi = Math.max(...s);
+  $('cu').querySelector('svg').innerHTML = s.map((m, i) => `<path data-c="${i}" d="${onda(i, 0)}" vector-effect="non-scaling-stroke" stroke-width="${(1.6+3.2*(hi-m)/(hi-lo || 1)).toFixed(1)}"/>`).join('');
+  $('ss').innerHTML = s.map((m, i) => `<button data-n="${i}" aria-pressed="${sel === i}" class="${done.has(i) ? 'd' : ''}" aria-label="${nm(m)}, ${s.length-i}ª cuerda${done.has(i) ? ', afinada' : ''}">${nm(m)}${done.has(i) ? Ico('ok') : `<small>${s.length-i}ª</small>`}</button>`).join('');
+  $('sh').innerHTML = !s.length ? '<p class="soft">Reconoce la nota más cercana, de cualquier instrumento o de la voz.</p>' : sel != null ? `<button id="sa">${Ico('again')}Detectar la cuerda sola</button>` : `<p class="soft">${done.size === s.length ? 'Todas afinadas. Repasa la primera: al tensar unas, otras se aflojan.' : 'Toca una nota de abajo para oírla y afinar solo esa cuerda.'}</p>`;
+  oido = Tono.sigue(s, o.a, sel); marca(cual);
 }
-const save = () => { Datos.set('afinador', o); sel = null; done.clear(); draw(); };
-for (const b of document.querySelectorAll('[data-ins]')) b.onclick = () => { o.i = b.dataset.ins; o.t = Object.keys(T[o.i])[0]; save(); }; $('at').onchange = e => { o.t = e.target.value; save(); };
-for (const [b, d] of [['a-',-1],['a+',1]]) $(b).onclick = () => { o.a = Math.max(415, Math.min(466, o.a+d)); save(); };
-$('ss').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = +b.dataset.n; sel = sel === i ? null : i; draw(); if (sel != null) { const m = strings()[i]+12*Math.log2(o.a/440); mute = Date.now()+2300; Sonido.play([[0, [m], 2.2]], 'guitarra'); } };
-let mute = 0, pide = 0;
-// Lectura -> cuerda y desviación en centésimas
-function read(f) { const m = 69+12*Math.log2(f/o.a), s = strings(); let i = sel, t; if (!s.length) t = Math.round(m); else { if (i == null) i = s.reduce((b, x, j) => Math.abs(x-m) < Math.abs(s[b]-m) ? j : b, 0); t = s[i]; } return { i, t, c:(m-t)*100, near:Math.round(m) }; }
-const aguja = c => { $('af').classList.toggle('v', c != null); $('af').querySelector('.aguja').style.transform = `rotate(${Math.max(-50, Math.min(50, c || 0))*GR}deg)`; }, boton = on => { $('ago').innerHTML = Ico(on ? 'x' : 'mic')+(on ? 'Parar' : 'Afinar'); };
-function show(f) {
-  const r = read(f); if (strings().length) { const k = Math.round(r.c/1200); if (k && Math.abs(r.c-1200*k) < 150) r.c -= 1200*k; } // un armónico suena una octava arriba: es la misma cuerda
-  const c = r.c, t = Date.now(), lim = t-nace > 500; if (r.i !== cual) { cual = r.i; desde = fuera = 0; ok = false; } ok = lim && Math.abs(c) <= (ok ? 6 : 4); // el ataque suena alto: medio segundo de margen
-  $('an').textContent = nm(r.t); aguja(c); $('af').classList.toggle('ok', ok);
-  $('ah').innerHTML = ok ? Ico('ok')+'Afinada' : Math.abs(c) > 60 ? `Suena ${nm(r.near)}: ${c < 0 ? 'aprieta' : 'afloja'} hasta ${nm(r.t)}` : !lim && Math.abs(c) <= 4 ? 'Casi, deja que suene' : `${c < 0 ? 'Aprieta' : 'Afloja'}, ${Math.round(Math.abs(c))} ${Math.round(Math.abs(c)) === 1 ? 'centésima' : 'centésimas'}`;
-  if (ok) { desde ||= t; fuera = 0; } else { desde = 0; if (lim && Math.abs(c) > 8) fuera ||= t; }
-  if (r.i != null) { if (desde && t-desde > 1000 && !done.has(r.i)) { done.add(r.i); draw(); } if (fuera && t-fuera > 1000 && done.has(r.i)) { done.delete(r.i); draw(); } }
-  const v = nm(r.t)+'. '+$('ah').textContent; if (t-dicho > 1500 && v !== $('av').textContent) { dicho = t; $('av').textContent = v; }
+const onda = (i, a) => { const x = (i+.5)*100/(strings().length || 1); return `M${x} 0C${x+a} 33 ${x+a} 67 ${x} 100`; };
+function marca(i) { for (const e of $('af').querySelectorAll('[data-c],[data-n]')) e.classList.toggle('on', i != null && +(e.dataset.c ?? e.dataset.n) === i); }
+const save = () => { Datos.set('afinador', o); sel = null; cual = null; done.clear(); limpia(); draw(); };
+$('af-ins').onclick = e => { const k = e.target.closest('[data-ins]')?.dataset.ins; if (k) { o.i = k; o.t = Object.keys(T[k])[0]; save(); } }; $('af-t').onclick = e => { const k = e.target.closest('[data-t]')?.dataset.t; if (k) { o.t = k; save(); } };
+for (const [b, d] of [['af-menos',-1],['af-mas',1]]) $(b).onclick = () => { o.a = Math.max(415, Math.min(466, o.a+d)); save(); }; $('p-af').addEventListener('click', e => { if (e.target.closest('a')) $('p-af').close(); });
+$('ss').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = +b.dataset.n; sel = i; cual = i; desde = fuera = 0; limpia(); draw(); $('ss').children[i].focus({ preventScroll:true }); const m = strings()[i]; mute = Date.now()+2300; Sonido.play([[0, [m+12*Math.log2(o.a/440)], 2.2]], 'guitarra'); $('an').textContent = nm(m); $('ad').textContent = `${strings().length-i}ª cuerda`; $('ah').textContent = mic ? 'Escúchala y luego toca la tuya' : 'Así tiene que sonar'; };
+$('sh').onclick = e => { if (e.target.closest('#sa')) { sel = null; cual = null; limpia(); draw(); } };
+// Aspecto del panel: sin lectura, con lectura, última lectura (la cuerda ya no suena) y afinada
+function limpia() { meta = null; ok = false; $('af').classList.remove('v','ok','ida'); $('an').textContent = ''; $('ad').textContent = ''; $('ah').textContent = mic ? 'Toca una cuerda'.replace('cuerda', strings().length ? 'cuerda' : 'nota') : strings().length ? 'Pulsa Afinar y toca una cuerda' : 'Pulsa Afinar y toca una nota'; marca(null); }
+function show(r) {
+  const t = Date.now(), c = r.c, n = Math.round(Math.abs(c)), s = strings(); if (r.i !== cual || !$('af').classList.contains('v')) { cual = r.i; desde = fuera = 0; marca(cual); } const antes = ok; ok = r.ok; if (ok && !antes) navigator.vibrate?.(25);
+  meta = c; $('af').classList.add('v'); $('af').classList.toggle('ok', ok); $('af').classList.toggle('ida', !r.viva); $('an').textContent = nm(r.t); $('ad').textContent = (r.i != null ? s.length-r.i+'ª cuerda, ' : '')+(o.a*2**((r.t+c/100-69)/12)).toFixed(1).replace('.', ',')+' Hz';
+  const am = ok ? 'ok' : (c < 0 ? '−' : '+')+Math.min(99, n); if (am !== $('am').dataset.v) { $('am').dataset.v = am; $('am').innerHTML = ok ? Ico('ok') : am; }
+  const h = ok ? (s.length ? 'Afinada' : 'Afinado') : Math.abs(c) > 60 && s.length ? `Suena ${nm(Math.round(r.m))}. ${c < 0 ? 'Aprieta' : 'Afloja'} hasta ${nm(r.t)}` : r.viva && Math.abs(c) <= 4 ? 'Casi, deja que suene' : s.length ? (n > 20 ? (c < 0 ? 'Aprieta' : 'Afloja') : (c < 0 ? 'Aprieta un poco' : 'Afloja un poco')) : c < 0 ? 'Un poco baja' : 'Un poco alta'; if ($('ah').textContent !== h) $('ah').textContent = h;
+  if (r.viva) { if (ok) { desde ||= t; fuera = 0; } else { desde = 0; if (Math.abs(c) > 8) fuera ||= t; else fuera = 0; } if (r.i != null) { if (desde && t-desde > 600 && !done.has(r.i)) { done.add(r.i); pinta(); } if (fuera && t-fuera > 1200 && done.has(r.i)) { done.delete(r.i); pinta(); } } } else desde = fuera = 0;
+  const v = nm(r.t)+'. '+h; if (t-dicho > 1500 && v !== $('av').textContent) { dicho = t; $('av').textContent = v; }
 }
+function pinta() { const g = oido; draw(); oido = g; } // repinta las cuerdas sin perder lo que estaba oyendo
+function anima() { // el marcador y la cuerda se mueven a cada fotograma, no a cada lectura
+  if (!mic) return; raf = requestAnimationFrame(anima); if (meta != null) { const d = ok ? meta/90 : sitio(meta); /* afinada: dentro del hueco */ pos += (d-pos)*(quieto.matches ? 1 : .22); $('am').style.left = 50+pos*50+'%'; } else pos = 0;
+  const p = cual != null && $('cu').querySelector(`[data-c="${cual}"]`); if (p) p.setAttribute('d', onda(cual, quieto.matches || !$('af').classList.contains('v') || $('af').classList.contains('ida') ? 0 : Math.cos(performance.now()/14)*Math.min(4, nivel*60)));
+}
+const boton = on => { $('ago').innerHTML = on ? Ico('x')+'<span class="oculto">Parar</span>' : Ico('mic')+'Afinar'; $('af').classList.toggle('on', on); $('as').hidden = !on; };
 $('ago').onclick = async () => {
-  if (mic) return stop(); let h; const my = ++pide; try { h = await Sonido.mic(); if (my !== pide) return h.close(); } catch (e) { if (my === pide) { Aviso(Sonido.micError(e)); $('ah').textContent = 'Sin micro, afina de oído con las cuerdas de abajo'; } return; }
-  const a = h.ac, src = a.createMediaStreamSource(h.st), an = a.createAnalyser(), x = new Float32Array(an.fftSize = 8192); src.connect(an); mic = { h, src }; hist = []; h.st.getTracks()[0].onended = () => { if (mic) { stop(); Aviso('Se ha cortado el micrófono. Pulsa Afinar para seguir.'); } }; navigator.wakeLock?.request('screen').then(w => mic ? wake = w : w.release()).catch(() => {}); let quiet = 0; boton(true); $('ah').textContent = 'Toca una cuerda';
-  timer = setInterval(() => { if (Date.now() < mute) return; if (a.state !== 'running') return void a.resume().catch(() => {}); an.getFloatTimeDomainData(x); const s = strings(), p = pitch(x, a.sampleRate, 27, 1100, s.length ? o.a*2**((Math.min(...s)-6-69)/12) : 27); if (!p) { if (++quiet === 12) { hist = []; desde = fuera = 0; ok = false; aguja(null); $('af').classList.remove('ok'); } return; } quiet = 0;
-    if (hist.length && Math.abs(1200*Math.log2(p.f/hist.at(-1))) > 80) hist = []; if (!hist.length) nace = Date.now(); hist.push(p.f); if (hist.length > 5) hist.shift(); if (hist.length < 2) return; show([...hist].sort((a, b) => a-b)[hist.length>>1]); }, 75);
+  if (mic) return stop(); let h; const my = ++pide; try { h = await Sonido.mic(); if (my !== pide) return h.close(); } catch (e) { if (my === pide) { Aviso(Sonido.micError(e)); $('ah').textContent = strings().length ? 'Sin micro, afina de oído con las notas de abajo' : 'Hace falta el micro para afinar'; } return; }
+  const a = h.ac, src = a.createMediaStreamSource(h.st), an = a.createAnalyser(), x = new Float32Array(an.fftSize = a.sampleRate > 50000 ? 16384 : 8192); src.connect(an); mic = { h, src }; h.st.getTracks()[0].onended = () => { if (mic) { stop(); Aviso('Se ha cortado el micrófono. Pulsa Afinar para seguir.'); } }; navigator.wakeLock?.request('screen').then(w => mic ? wake = w : w.release()).catch(() => {});
+  let mudo = 0; const pts = $('as').querySelectorAll('i'), txt = $('as').querySelector('span'); txt.textContent = 'Te escucho'; oido = Tono.sigue(strings(), o.a, sel); boton(true); limpia(); marca(sel); raf = requestAnimationFrame(anima);
+  timer = setInterval(() => {
+    if (a.state !== 'running') return void a.resume().catch(() => {}); an.getFloatTimeDomainData(x); let e = 0; for (let i = x.length-2048; i < x.length; i++) e += x[i]*x[i]; nivel = Math.sqrt(e/2048);
+    const db = nivel > 0 ? Math.round((20*Math.log10(nivel)+66)/9) : 0; pts.forEach((p, i) => p.classList.toggle('on', i < db)); mudo = nivel < 1e-6 ? mudo+1 : 0; if (mudo === 40) txt.textContent = 'El micro no da sonido. Para y vuelve a empezar'; else if (!mudo && txt.textContent !== 'Te escucho') txt.textContent = 'Te escucho';
+    if (Date.now() < mute) return; const r = oido.lee(x, a.sampleRate, performance.now()); if (r) show(r); else if ($('af').classList.contains('v')) { limpia(); cual = sel; marca(sel); } }, 50);
 };
-function stop() { pide++; if (!mic) return; clearInterval(timer); mic.src.disconnect(); mic.h.close(); mic = null; desde = fuera = 0; ok = false; wake?.release().catch(() => {}); wake = null; boton(false); $('ah').textContent = 'Pulsa y toca una cuerda'; $('an').textContent = ''; $('af').classList.remove('ok'); aguja(null); }
-draw(); boton(false); return { stop, read, draw };
+function stop() { pide++; if (!mic) return; clearInterval(timer); cancelAnimationFrame(raf); mic.src.disconnect(); mic.h.close(); mic = null; desde = fuera = 0; cual = sel; wake?.release().catch(() => {}); wake = null; boton(false); limpia(); draw(); }
+boton(false); limpia(); draw(); return { stop, draw };
 })();

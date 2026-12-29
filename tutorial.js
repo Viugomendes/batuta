@@ -24,7 +24,7 @@ function ver(v) {
   const libre = 'credentialless' in HTMLIFrameElement.prototype; if (self.crossOriginIsolated && !libre) { location.href = './?'+new URLSearchParams({ video:v.id, t:v.t || 0, cancion:C.song().id })+'#canciones'; return; }
   if (C.playing()) C.toggle(); const en = 'https://www.youtube.com/watch?v='+v.id+(v.t ? '&t='+v.t : '');
   w.innerHTML = `<div class="vh"><b class="fr">Tutorial</b><a href="${en}" target="_blank" rel="noopener">Abrir en YouTube</a><button class="icon" id="v-g" aria-label="Cambiar tamaño" aria-pressed="false">${Ico('up')}</button><button class="icon" id="v-x" aria-label="Cerrar el tutorial">${Ico('x')}</button></div>`;
-  const f = document.createElement('iframe'); f.title = 'Vídeo de YouTube: '+C.song().title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; if (libre) f.credentialless = true;
+  Panel.cierra(); const f = document.createElement('iframe'); f.title = 'Vídeo de YouTube: '+C.song().title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; if (libre) f.credentialless = true;
   f.src = `https://www.youtube-nocookie.com/embed/${v.id}?playsinline=1&rel=0&hl=es${v.t ? '&start='+v.t : ''}`; w.append(f); w.hidden = false; w.style.cssText = ''; w.classList.remove('grande'); document.body.classList.add('video'); $('v-x').onclick = cierra; $('v-g').onclick = e => { const g = w.classList.toggle('grande'); e.currentTarget.setAttribute('aria-pressed', g); cabe(); };
 }
 function cierra() { w.hidden = true; w.innerHTML = ''; document.body.classList.remove('video'); }
@@ -32,6 +32,6 @@ const cabe = () => { if (!w.style.left) return; const r = w.getBoundingClientRec
 let m = null; w.addEventListener('pointerdown', e => { if (!e.target.closest('.vh') || e.target.closest('a,button') || getComputedStyle(w).left === '0px' && !w.style.left) return; const r = w.getBoundingClientRect(); m = [e.clientX-r.left, e.clientY-r.top]; w.setPointerCapture(e.pointerId); }); // se arrastra por la barra
 w.addEventListener('pointermove', e => { if (!m) return; w.style.right = 'auto'; w.style.left = e.clientX-m[0]+'px'; w.style.top = e.clientY-m[1]+'px'; cabe(); }); w.addEventListener('pointerup', () => m = null); w.addEventListener('pointercancel', () => m = null); addEventListener('resize', cabe);
 let de = C.song().id; C.alAbrir.push(s => { if (s.id !== de) cierra(); de = s.id; cambia = false; pinta(); }); pinta();
-(async () => { const p = new URLSearchParams(location.search), id = p.get('video'); if (!id) return; history.replaceState(null, '', location.pathname+location.hash); const v = lee(`https://youtu.be/${id}?t=${p.get('t') || 0}`); if (!v) return; await C.abre(p.get('cancion')); ver(v); document.getElementById('tutorial').scrollIntoView({ block:'center' }); })();
+(async () => { const p = new URLSearchParams(location.search), id = p.get('video'); if (!id) return; history.replaceState(null, '', location.pathname+location.hash); const v = lee(`https://youtu.be/${id}?t=${p.get('t') || 0}`); if (!v) return; if (p.get('cancion') === 'demo') $('ejemplo').click(); else await C.abre(p.get('cancion')); ver(v); })();
 return { lee, ver, cierra };
 })();

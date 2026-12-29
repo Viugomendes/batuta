@@ -23,27 +23,13 @@
 <div id="songs"></div></div>
 </div>
 <div id="v-cancion" hidden>
-<header class="cabs"><button class="icon" id="volver" aria-label="Volver a tus canciones"><i data-i="atras"></i></button><div><h1 id="title"></h1><p id="autor" class="soft"></p></div><button id="ficha"><i data-i="edit"></i>Ficha</button></header>
+<header class="cabs"><button class="icon" id="volver" aria-label="Volver a tus canciones"><i data-i="atras"></i></button><div><h1 id="title"></h1><p id="autor" class="soft"></p></div><button id="ficha" data-ficha><i data-i="edit"></i>Ficha</button></header>
 <div id="vivo" class="card" hidden><p id="micinfo" class="fr" role="status"></p><button class="go" id="micpara">Parar y sacar la canción</button></div>
 <div id="falta" class="card" hidden><h2>Solo falta la cifra</h2><p class="soft">Ya tengo la ficha. Abre la cifra, copia la página o selecciona la letra con sus acordes, y vuelve aquí para pegarla.</p><div class="row"><button class="go" id="f-pega"><i data-i="copy"></i>Pegar la cifra</button><a class="bt2" id="f-abre" target="_blank" rel="noopener">Abrir en Cifra Club</a></div></div>
-<section id="hero"><div><p id="now"></p><p id="next"></p></div><div id="shape"></div><p id="meta"></p><div class="row bt"><button class="go" id="leer"><i data-i="text"></i>Letra y acordes</button><button id="hear"><i data-i="sound"></i>Oír acorde</button><button data-instr=""><i data-i="keys"></i>Instrumentos</button><button id="fix"><i data-i="edit"></i>Corregir</button></div>
-<div id="edit" class="card" hidden><div class="row"><select id="er" aria-label="Nota"></select><select id="eq" aria-label="Tipo"></select><button id="e1">Cambiar aquí</button><button id="eall">En toda la canción</button></div></div></section>
-<div class="lado"><details id="opts" class="card"><summary><i data-i="dial"></i>Cómo verlos<span id="osum"></span></summary><div class="in"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
-<label class="f"><span>Nombres</span><select id="nota"><option value="es">Do Re Mi</option><option value="en">C D E</option><option value="num">Grados (I IV V)</option></select></label>
-<label class="f"><span>Acordes</span><select id="simple"><option value="0">Completos</option><option value="1">Simples, sin séptimas</option></select></label>
-<div class="f"><span>Tono</span><div class="step"><button data-s="tr" data-d="-1" aria-label="Bajar medio tono">−</button><output id="o-tr"></output><button data-s="tr" data-d="1" aria-label="Subir medio tono">+</button></div></div>
-<div class="f" id="capo"><span>Cejilla en traste</span><div class="step"><button data-s="capo" data-d="-1" aria-label="Bajar cejilla">−</button><output id="o-capo"></output><button data-s="capo" data-d="1" aria-label="Subir cejilla">+</button><button id="easy" style="width:auto;font-size:16px;padding:0 12px">La más fácil</button></div></div>
-<label class="f" id="f-bpb"><span>Compás</span><select id="bpb"><option value="4">4 tiempos</option><option value="3">3 tiempos</option><option value="6">6 tiempos</option><option value="2">2 tiempos</option></select></label>
-<div class="f" id="f-shift"><span>Inicio de compás</span><button id="shift">Mover un tiempo</button></div>
-</div></details>
-<details id="pistas" class="card pan" open hidden><summary><i data-i="mic"></i>Tocar encima<span id="psum"></span></summary><div id="pbody"></div></details>
-<details id="tutorial" class="card pan" open><summary><i data-i="play"></i>Tutorial en vídeo<span id="ysum"></span></summary><div id="ybody"></div></details>
-</div>
-<main style="margin-top:26px"><div class="row" style="justify-content:space-between"><h2 id="gt"></h2><button id="copy"><i data-i="copy"></i>Copiar</button></div><div id="grid"></div><button class="wide" id="practice" style="margin-top:22px"><i data-i="ear"></i>Practicar esta canción</button>
-<div id="usedwrap" style="margin-top:30px"><h2>Acordes de la canción</h2><div id="used"></div></div></main>
-<div id="play"><button class="go" id="pp"></button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición"><span id="time"></span><button id="loop" aria-pressed="false" aria-label="Repetir 4 compases"><i data-i="loop"></i></button><select id="rate" aria-label="Velocidad"><option value=".5">50 %</option><option value=".75">75 %</option><option value=".9">90 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option></select></div>
+<section id="hero"><div><p id="now"></p><p id="next"></p></div><div id="shape"></div></section>
 </div>
 <div id="drag" hidden><span data-q="contento 150"></span>Suelta la canción</div>
+<div id="play" hidden><label id="pvel"><span>Velocidad</span><input type="range" id="vel" min="8" max="110"></label><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición"><span id="time"></span><button id="loop" aria-pressed="false" aria-label="Repetir 4 compases"><i data-i="loop"></i></button><select id="rate" aria-label="Velocidad"><option value=".5">50 %</option><option value=".75">75 %</option><option value=".9">90 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option></select></div>
 <audio id="au" preload="auto"></audio>
 </div>
 <div id="s-oido" hidden></div>
@@ -54,7 +40,8 @@
 <button data-panel="p-cifra"><i data-i="text"></i><span><b>Letra y acordes</b><small>Pega una cifra o busca la canción</small></span></button>
 <label><i data-i="file"></i><span><b>Audio o vídeo</b><small>Saco los acordes sin subirlo a ningún sitio</small></span><input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac,.mp4,.mov"></label>
 <button id="mic"><i data-i="mic"></i><span><b>Escuchar</b><small>Pon la canción cerca del micrófono</small></span></button>
-<label><i data-i="foto"></i><span><b>Captura o partitura</b><small>Imagen, PDF, MusicXML o Guitar Pro</small></span><input type="file" id="capt" accept="image/*,application/pdf,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" multiple></label></div>
+<label><i data-i="foto"></i><span><b>Captura o partitura</b><small>Imagen, PDF, MusicXML o Guitar Pro</small></span><input type="file" id="capt" accept="image/*,application/pdf,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" multiple></label>
+<button data-panel="p-traer"><i data-i="stack"></i><span><b>Lista de Cifra Club</b><small>Trae todas sus canciones de una vez</small></span></button></div>
 <button class="plano" data-panel="p-notas"><i data-i="keys"></i>¿Qué acorde es? Toca sus notas</button></dialog>
 <dialog class="panel" id="p-cifra" aria-labelledby="t-cifra"><h2 id="t-cifra">Letra y acordes</h2><p class="soft" id="c-info" role="status"></p>
 <button class="go wide" id="pega"><i data-i="copy"></i>Pegar</button>
@@ -65,20 +52,35 @@
 <dialog class="panel ancho" id="p-ficha" aria-labelledby="t-ficha"><h2 id="t-ficha">Ficha de la canción</h2><div id="dbody"></div><button class="go wide" data-cierra>Listo</button></dialog>
 <dialog class="panel ancho" id="p-notas" aria-labelledby="t-notas"><h2 id="t-notas">¿Qué acorde es?</h2><p class="soft">Toca las notas que oyes y te digo su nombre.</p><div class="row"><strong id="found" class="fr" role="status"></strong><button id="clearnotes">Borrar notas</button></div><div id="keys"></div></dialog>
 <dialog class="panel" id="p-cancion" aria-labelledby="t-cancion"><h2 id="t-cancion"></h2><p class="soft" id="k-art"></p><h3>En tus listas</h3><div class="chips" id="k-lis"></div><div class="opc"><button id="k-ed"><i data-i="edit"></i><span><b>Cambiar la ficha</b><small>Título, artista, tono y otros datos</small></span></button><button id="k-del"><i data-i="bin"></i><span><b>Borrar la canción</b></span></button></div></dialog>
-<dialog class="panel" id="p-lista" aria-labelledby="t-lista"><h2 id="t-lista"></h2><form id="fl"><label class="f"><span>Nombre</span><input type="text" id="ln" maxlength="60" autocomplete="off" placeholder="Por ejemplo, Ensayo"></label><button class="go wide" id="lok"></button></form><div id="l-mas" class="row"><button id="l-izq">Mover antes</button><button id="l-der">Mover después</button><button id="l-del"><i data-i="bin"></i>Borrar lista</button></div></dialog>
+<dialog class="panel" id="p-lista" aria-labelledby="t-lista"><h2 id="t-lista"></h2><form id="fl"><label class="f"><span>Nombre</span><input type="text" id="ln" maxlength="60" autocomplete="off" placeholder="Por ejemplo, Ensayo"></label><button class="go wide" id="lok"></button></form><button class="plano" id="l-traer" data-panel="p-traer"><i data-i="stack"></i>Traer una de Cifra Club</button><div id="l-mas" class="row"><button id="l-izq">Mover antes</button><button id="l-der">Mover después</button><button id="l-del"><i data-i="bin"></i>Borrar lista</button></div></dialog>
+<dialog class="panel" id="p-traer" aria-labelledby="t-traer"><h2 id="t-traer">Traer una lista de Cifra Club</h2><p class="soft info" id="r-info" role="status"></p><button class="go wide" id="r-pega"><i data-i="copy"></i>Pegar</button>
+<textarea id="r-txt" hidden aria-label="Página de la lista" placeholder="Pega aquí la página de la lista"></textarea>
+<form id="r-f" hidden><label class="f"><span>Nombre de la lista</span><input type="text" id="r-nom" maxlength="60" autocomplete="off"></label><div id="r-l"></div><button class="go wide" id="r-ok"></button></form></dialog>
 <dialog class="panel" id="p-elige" aria-labelledby="t-elige"><h2 id="t-elige"></h2><div class="fil1"><i data-i="find"></i><input type="search" id="e-f" placeholder="Título o artista" aria-label="Filtrar"></div><div id="e-l"></div><button class="go wide" data-cierra>Listo</button></dialog>
+<dialog class="panel ancho" id="p-ver" aria-labelledby="t-ver"><h2 id="t-ver">Acordes de la canción</h2><div id="used"></div><button class="plano" id="tira" aria-pressed="false"></button>
+<div class="dg"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
+<label class="f"><span>Nombres</span><select id="nota"><option value="es">Do Re Mi</option><option value="en">C D E</option><option value="num">Grados (I IV V)</option></select></label>
+<label class="f"><span>Acordes</span><select id="simple"><option value="0">Completos</option><option value="1">Simples, sin séptimas</option></select></label></div></dialog>
+<dialog class="panel ancho" id="p-ritmo" aria-labelledby="t-ritmo"><h2 id="t-ritmo">Ritmo de guitarra</h2><div id="ri-c"></div><p id="ri-n"></p><button class="plano" id="ri-s">Volver a la sugerencia</button><button class="go wide" id="ri-o"></button>
+<h3>Otros ritmos</h3><div id="ri-l"></div><div class="dg"><div class="f"><span>Pulsos por minuto</span><div class="step"><button data-b="-2" aria-label="Más lento">−</button><output id="ri-b"></output><button data-b="2" aria-label="Más rápido">+</button></div></div>
+<label class="f"><span>Compás</span><select id="bpb"><option value="4">4 tiempos</option><option value="3">3 tiempos</option><option value="6">6 tiempos</option><option value="2">2 tiempos</option></select></label><div class="f" id="f-shift"><span>Inicio de compás</span><button id="shift">Mover un tiempo</button></div></div><p class="soft pq" id="ri-e"></p></dialog>
+<dialog class="panel" id="p-tocar" aria-labelledby="t-tocar"><h2 id="t-tocar">Tocar encima</h2><p id="psum" class="soft"></p><div id="pistas"><div id="pbody"></div></div></dialog>
+<dialog class="panel" id="p-video" aria-labelledby="t-video"><h2 id="t-video">Tutorial en vídeo</h2><p id="ysum" class="soft"></p><div id="tutorial"><div id="ybody"></div></div></dialog>
+<dialog class="panel" id="p-corrige" aria-labelledby="t-corrige"><h2 id="t-corrige"></h2><div class="dg"><label class="f"><span>Nota</span><select id="er"></select></label><label class="f"><span>Tipo</span><select id="eq"></select></label></div><div class="row" style="margin-top:18px"><button class="go" id="e1">Cambiar aquí</button><button id="eall">En toda la canción</button></div></dialog>
+<dialog class="panel" id="p-otros" aria-labelledby="t-otros"><h2 id="t-otros">Más</h2><div class="opc"><button id="o-ficha" data-ficha><i data-i="edit"></i><span><b>Ficha</b><small>Título, artista, tono, bpm y capturas</small></span></button><button id="o-letra"><i data-i="text"></i><span><b id="o-lt"></b><small>Para ver los acordes encima de cada verso</small></span></button><button id="o-fix"><i data-i="ok"></i><span><b>Corregir un acorde</b><small>También puedes tocarlo en la canción</small></span></button><button id="copy"><i data-i="copy"></i><span><b>Copiar</b><small>El texto con sus acordes</small></span></button><button id="practice"><i data-i="ear"></i><span><b>Practicar el oído</b><small>Ejercicios con los acordes de esta canción</small></span></button></div></dialog>
 <div id="toast" hidden><span id="msg" role="status"></span><button id="undo" hidden>Deshacer</button></div>
 
+<dialog class="panel" id="p-af" aria-labelledby="t-af"><h2 id="t-af">Qué afinas</h2><div class="ins" id="af-ins" role="group" aria-label="Instrumento"></div><h3 id="af-th">Afinación</h3><div class="chips" id="af-t"></div><div class="row afr"><span><b>La de referencia</b><small class="soft">Lo normal es 440 Hz</small></span><div class="step"><button id="af-menos" aria-label="Bajar referencia">−</button><output id="af-a"></output><button id="af-mas" aria-label="Subir referencia">+</button></div></div><a class="afo" href="#oido">Aprende a afinar de oído</a><button class="go wide" data-cierra>Listo</button></dialog>
 <script src="config.js"></script>
 <script src="base.js"></script>
 <script src="quiro.js"></script>
 <script src="dsp.js"></script>
 <script src="sonido.js"></script>
 <script src="cifra.js"></script><script src="posturas.js"></script><script src="partitura.js"></script><script src="canciones.js"></script><script src="repertorio.js"></script><script src="biblioteca.js"></script><script src="pistas.js"></script><script src="instrumentos.js"></script><script src="tutorial.js"></script>
-<script src="lector.js"></script>
+<script src="lector.js"></script><script src="ritmo.js"></script>
 <script src="oido.js"></script>
 <script src="tocar.js"></script>
-<script src="afinador.js"></script>
+<script src="tono.js"></script><script src="afinador.js"></script>
 <script src="instalar.js"></script>
 <script src="nube.js"></script>
 <script src="app.js"></script></body></html>
