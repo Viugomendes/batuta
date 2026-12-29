@@ -38,17 +38,18 @@ const box = document.createElement('div'); box.id = 'lector'; box.hidden = true;
 const btnI = (id, ic, lab) => `<button class="icon" id="${id}" aria-label="${lab}">${Ico(ic)}</button>`;
 function draw() {
   const s = C.song(), aud = !s.lines, sig = C.siguiente(); all = []; L = aud ? audioLines(s) : sheetLines(s.lines); const uniq = [...new Map(all.map(x => [C.name(x.c), x.c]))], keep = box.scrollTop;
-  box.innerHTML = `<div class="lt">${btnI('l-x', 'x', 'Cerrar')}<h2>${esc(s.title)}</h2>${btnI('l-o', 'dial', 'Ajustes')}</div><div class="lb">
+  box.innerHTML = `<div class="lt">${btnI('l-x', 'x', 'Cerrar')}<h2 id="l-ti"></h2>${s.id === 'demo' ? '' : btnI('l-ed', 'edit', 'Cambiar título, artista y otros datos')}${btnI('l-o', 'dial', 'Ajustes')}</div><div class="lb">
     <div class="la card" id="l-a" ${prefs.open ? '' : 'hidden'} style="padding:14px"><div class="f"><span>Letra</span><div class="step"><button data-z="-2" aria-label="Letra más pequeña">A−</button><button data-z="2" aria-label="Letra más grande">A+</button></div></div><div class="f"><span>Tono</span><div class="step"><button data-tr="-1" aria-label="Bajar medio tono">−</button><output>${s.tr > 0 ? '+' : ''}${s.tr}</output><button data-tr="1" aria-label="Subir medio tono">+</button></div></div>${C.opt.view === 'g' ? `<div class="f"><span>Cejilla</span><div class="step"><button data-cp="-1" aria-label="Bajar cejilla">−</button><output>${s.capo || 'No'}</output><button data-cp="1" aria-label="Subir cejilla">+</button></div></div>` : ''}</div>
-    <p class="soft" style="margin:6px 0">${s.key ? `Tono: ${esc(C.key())}` : ''}${s.capo && C.opt.view === 'g' ? `. Cejilla en el traste ${s.capo}` : ''}</p>
+    <p class="soft" id="l-to" style="margin:6px 0">${s.key ? `Tono: ${esc(C.key())}` : ''}${s.capo && C.opt.view === 'g' ? `. Cejilla en el traste ${s.capo}` : ''}</p>
     <div class="ld">${uniq.map(([n, c]) => `<button data-u="${all.findIndex(x => x.c === c)}">${esc(n)}${C.shape(c)[0]}</button>`).join('')}</div>
     <div class="letra" style="--fz:${prefs.fz}">${L.map((l, i) => l.bl ? '<div class="bl"></div>' : l.se ? `<div class="se">${esc(l.se)}</div>` : l.ta ? `<div class="ta">${esc(l.ta)}</div>` : `<div class="li${l.so ? ' so' : ''}" data-l="${i}">${l.h}</div>`).join('')}</div>
     ${aud ? `<div class="row" style="margin:26px 0"><button id="l-e">${Ico('text')}${s.letra ? 'Cambiar o volver a sincronizar la letra' : 'Añadir la letra'}</button></div>` : ''}${s.docs?.length ? '<div id="l-docs"></div>' : ''}${sig ? `<button class="wide" id="l-sg" style="margin:26px 0">Siguiente: ${esc(sig.title)}</button>` : ''}</div>
     <div class="lp"><div><button class="go" id="l-p"></button>${aud ? `<input type="range" id="l-s" min="0" max="${s.dur}" step=".1" value="${C.time()}" aria-label="Posición">` : `<input type="range" id="l-v" min="8" max="110" value="${s.vel || prefs.vel}" aria-label="Velocidad de avance">`}</div></div><div id="l-pop"></div>`;
-  if (s.docs?.length) Repertorio.verDocs($('l-docs'), s); box.scrollTop = keep; cur = chord = -1; face(); if (aud) sync(true); loop();
+  titulo(); if ($('l-ed')) $('l-ed').onclick = Repertorio.edita; if (s.docs?.length) Repertorio.verDocs($('l-docs'), s); box.scrollTop = keep; cur = chord = -1; face(); if (aud) sync(true); loop();
   if (sig) $('l-sg').onclick = async () => { run = 0; await C.abre(sig.id); draw(); box.scrollTop = 0; }; $('l-x').onclick = close; $('l-o').onclick = () => { prefs.open = !prefs.open; Datos.set('lector', prefs); $('l-a').hidden = !prefs.open; box.scrollTop = 0; };
   $('l-p').onclick = () => { if (aud) C.toggle(); else { run = !run; last = performance.now(); face(); loop(); } }; if (aud) { $('l-s').oninput = e => { C.seek(+e.target.value); sync(true); }; $('l-e').onclick = edit; } else $('l-v').oninput = e => { s.vel = prefs.vel = +e.target.value; Datos.set('lector', prefs); C.save(); };
 }
+function titulo() { const h = $('l-ti'), s = C.song(); if (h) { h.innerHTML = esc(s.title)+(s.info?.artista ? `<small>${esc(s.info.artista)}</small>` : ''); $('l-to').textContent = (s.key ? `Tono: ${C.key()}` : '')+(s.capo && C.opt.view === 'g' ? `. Cejilla en el traste ${s.capo}` : ''); } }
 const face = () => { const b = $('l-p'); if (!b) return; const on = C.song().lines ? run : C.playing(); b.innerHTML = Ico(on ? 'pause' : 'play')+(on ? 'Pausa' : C.song().lines ? 'Avanzar' : 'Tocar'); b.dataset.on = on ? 1 : ''; };
 box.addEventListener('click', e => { const b = e.target.closest('button'), d = b?.dataset; if (e.target.closest('.pop') && !b) return; if ($('l-pop')) $('l-pop').innerHTML = ''; if (!d) return;
   if (d.z) { prefs.fz = Math.max(14, Math.min(34, prefs.fz+ +d.z)); Datos.set('lector', prefs); box.querySelector('.letra').style.setProperty('--fz', prefs.fz); }
@@ -80,6 +81,6 @@ function tap(V) {
 async function open() { box.hidden = false; document.body.style.overflow = 'hidden'; run = 0; draw(); box.scrollTop = 0; loop(); $('l-x').focus({ preventScroll:true }); try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
 function close() { if (box.hidden) return; box.hidden = true; box.innerHTML = ''; run = 0; document.body.style.overflow = ''; try { wake?.release(); } catch {} wake = null; if (C.playing()) C.toggle(); C.draw(); }
 addEventListener('keydown', e => { if (box.hidden || /TEXTAREA|INPUT/.test(e.target.tagName)) return; if (e.key === 'Escape') close(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ($('l-p') || $('l-k'))?.click(); } });
-return { open, close, isCh };
+return { open, close, isCh, titulo };
 })();
 document.getElementById("leer").onclick = Lector.open;

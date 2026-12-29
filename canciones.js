@@ -75,7 +75,7 @@ const seq = () => song.lines ? song.lines.flat().filter(t => t.c).map(t => t.c) 
 const same = (a, b) => a === b || (!!a && !!b && name(a) === name(b));
 function hero() {
   const L = seq(), c = live ? live.c : L[cur], j = live ? -1 : L.findIndex((x, i) => i > cur && !same(x, c)), n = live ? c ? plain(simp(c)) : '–' : name(c);
-  const m = n.match(/^((?:Do|Re|Mi|Fa|Sol|La|Si|[A-G]|[♭♯]?[IViv]+)[#b]?)(.*)$/) || [0, n, '']; $('now').innerHTML = esc(m[1])+(m[2] ? `<small>${esc(m[2])}</small>` : ''); $('now').className = m[1].length+m[2].length*.55 > 3.3 ? 'long' : ''; $('title').textContent = live ? 'Escuchando por el micrófono' : song.title;
+  const m = n.match(/^((?:Do|Re|Mi|Fa|Sol|La|Si|[A-G]|[♭♯]?[IViv]+)[#b]?)(.*)$/) || [0, n, '']; $('now').innerHTML = esc(m[1])+(m[2] ? `<small>${esc(m[2])}</small>` : ''); $('now').className = m[1].length+m[2].length*.55 > 3.3 ? 'long' : ''; $('title').textContent = live ? 'Escuchando' : song.title; $('autor').textContent = live ? '' : song.info?.artista || ''; $('ficha').hidden = !!live || song.id === 'demo'; $('vivo').hidden = !live; const V = $('v-cancion').classList, vacia = !live && !!song.lines && !seq().length; V.toggle('vivo', !!live); V.toggle('sincifra', vacia && !song.docs?.length); V.toggle('solodoc', vacia && !!song.docs?.length); $('falta').hidden = !(vacia && !song.docs?.length); $('f-abre').href = song.info?.enlace || 'https://www.cifraclub.com.br/?q='+encodeURIComponent([song.title, song.info?.artista].filter(Boolean).join(' '));
   $('next').className = live ? 'hist' : ''; $('next').innerHTML = live ? live.hist.map(x => esc(plain(x))).join('  ') : j > 0 ? '<small>Después</small>'+esc(name(L[j])) : '';
   for (const e of [$('now'), $('next')]) { e.style.fontSize = ''; const k = e.clientWidth/e.scrollWidth; if (k < 1) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize)*k)-1+'px'; }
   const k = song.key; $('meta').textContent = live ? '' : [k && `Tono: ${note(k.r+song.tr)}${k.minor ? ' menor' : ' mayor'}`.replace(/^Tono: (?=undefined)/,''), song.bpm && song.bpm+' pulsos/min', Math.abs(song.tune || 0) > 15 && `afinada ${song.tune > 0 ? '+' : ''}${song.tune} centésimas`].filter(Boolean).join(', ');
@@ -104,19 +104,18 @@ function mark(scroll) {
 }
 const save = () => { if (song.id === 'demo') return; const a = ls.get('songs', []).filter(s => s.id !== song.id); song.mod = Date.now(); a.unshift(song); for (const s of a.splice(200)) idb('readwrite', t => t.delete(s.id)).catch(() => {}); if (!ls.set('songs', a)) say('No queda espacio en este navegador: esta canción no se ha guardado. Borra alguna.'); };
 const listas = () => ls.get('listas', []).filter(l => l && typeof l.id === 'string' && Array.isArray(l.ids)), guardaL = L => ls.set('listas', L);
-let ver = null, eligiendo = false, cola = null; const enLista = l => { const m = new Map(ls.get('songs', []).map(s => [s.id, s])); return l.ids.map(i => m.get(i)).filter(Boolean); };
-const fila = s => `${Ico('song')}<span>${esc(s.title)}${s.info?.artista ? `<small>${esc(s.info.artista)}</small>` : ''}</span>`;
-function list() { const a = ls.get('songs', []), L = listas(), l = L.find(x => x.id === ver); if (!l) { ver = null; eligiendo = false; } $('nosongs').hidden = !!a.length;
-  $('listas').hidden = !a.length; $('chl').innerHTML = `<button data-l="" aria-pressed="${!l}">Todas</button>`+L.map(x => `<button data-l="${esc(x.id)}" aria-pressed="${x === l}">${esc(x.nombre)}</button>`).join('')+'<button data-nueva>Nueva lista</button>';
-  $('lt').hidden = !l; $('lsel').textContent = eligiendo ? 'Hecho' : 'Elegir canciones'; $('lsel').classList.toggle('go', eligiendo);
-  if (l && !eligiendo) { const e = enLista(l); $('songs').innerHTML = e.length ? e.map((s, i) => `<div><button data-open="${esc(s.id)}">${fila(s)}</button><button class="icon gi" data-mv="-1" data-id="${esc(s.id)}" ${i ? '' : 'disabled'} aria-label="Subir ${esc(s.title)}">${Ico('up')}</button><button class="icon gi ab" data-mv="1" data-id="${esc(s.id)}" ${i < e.length-1 ? '' : 'disabled'} aria-label="Bajar ${esc(s.title)}">${Ico('up')}</button></div>`).join('') : '<p class="soft">Lista vacía. Pulsa «Elegir canciones».</p>'; }
-  else if (l) $('songs').innerHTML = a.map(s => `<div><button data-pon="${esc(s.id)}" aria-pressed="${l.ids.includes(s.id)}">${l.ids.includes(s.id) ? Ico('ok') : Ico('song')}<span>${esc(s.title)}</span></button></div>`).join('');
-  else $('songs').innerHTML = a.map(s => `<div><button data-open="${esc(s.id)}">${fila(s)}</button><button class="icon" data-del="${esc(s.id)}" aria-label="Borrar ${esc(s.title)}">${Ico('bin')}</button></div>`).join(''); }
-$('chl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('nueva' in b.dataset) { nombra(null); return; } ver = b.dataset.l || null; eligiendo = false; $('fl').hidden = true; list(); };
-let nomb = null; function nombra(id) { nomb = id; $('fl').hidden = false; $('ln').value = id ? listas().find(l => l.id === id).nombre : ''; $('lok').textContent = id ? 'Guardar' : 'Crear'; $('ln').focus(); }
-$('fl').onsubmit = e => { e.preventDefault(); const n = $('ln').value.trim().slice(0, 60); if (!n) return; const L = listas(); if (nomb) L.find(l => l.id === nomb).nombre = n; else { ver = String(Date.now()); eligiendo = true; L.push({ id:ver, nombre:n, ids:[] }); } guardaL(L); $('fl').hidden = true; list(); };
-$('lsel').onclick = () => { eligiendo = !eligiendo; list(); }; $('lren').onclick = () => nombra(ver);
-$('ldel').onclick = () => { const L = listas(), i = L.findIndex(l => l.id === ver), x = L[i]; L.splice(i, 1); guardaL(L); $('fl').hidden = true; ver = null; list(); say('Lista borrada. Sus canciones siguen aquí.', () => { const M = listas(); M.splice(i, 0, x); guardaL(M); list(); }); };
+let cola = null; const enLista = l => { const m = new Map(ls.get('songs', []).map(s => [s.id, s])); return l.ids.map(i => m.get(i)).filter(Boolean); };
+const list = () => window.Biblioteca?.pinta();
+/* ---------- Dos vistas: tus canciones y la canción abierta ---------- */
+const vista = () => $('v-cancion').hidden ? 'lista' : 'cancion';
+function ver(cancion, historia = true) { // la canción añade un paso, para volver con el botón Atrás del móvil
+  if (cancion && historia && vista() === 'lista' && !history.state?.cancion && location.hash === '#canciones') history.pushState({ cancion:1 }, '');
+  $('v-lista').hidden = cancion; $('v-cancion').hidden = !cancion; if (!cancion) { pide++; mic?.stop(true); stop(); label(); typeof Instrumentos === 'object' && Instrumentos.cierra(); typeof Tutorial === 'object' && Tutorial.cierra(); list(); } else hero(); scrollTo(0, 0);
+}
+const enCasa = () => !$('s-canciones').hidden && location.hash === '#canciones';
+addEventListener('popstate', () => { if (enCasa()) { Lector.close(); Panel.cierra(); ver(!!history.state?.cancion, false); } });
+$('volver').onclick = () => history.state?.cancion ? history.back() : ver(false);
+document.querySelector('#nav a[href="#canciones"]').addEventListener('click', e => { if (enCasa() && vista() === 'cancion') { e.preventDefault(); $('volver').click(); } });
 const say = Aviso, estado = t => { $('est').textContent = t; };
 
 /* ---------- Reproducción ---------- */
@@ -172,17 +171,8 @@ $('copy').onclick = async () => { let t; if (song.lines) t = $('grid').innerText
   try { await navigator.clipboard.writeText(song.title+'\n\n'+t); say('Acordes copiados.'); } catch { say('El navegador no ha dejado copiar.'); } };
 
 /* ---------- Canciones ---------- */
-function open(s, blob) { stop(); song = Object.assign({ tr:0, capo:0, bpb:4, shift:0 }, s); cur = 0; setAudio(blob); $('edit').hidden = true; $('seek').value = 0; $('time').textContent = song.lines ? '' : '0:00 / '+fmt(song.dur); fillEdit(); draw(); label(); if (s.id !== 'demo') tab(null); alAbrir.forEach(f => f(song)); }
+function open(s, blob, muestra = true) { stop(); song = Object.assign({ tr:0, capo:0, bpb:4, shift:0 }, s); cur = 0; setAudio(blob); $('edit').hidden = true; $('seek').value = 0; $('time').textContent = song.lines ? '' : '0:00 / '+fmt(song.dur); fillEdit(); draw(); label(); if (vista() === 'cancion') scrollTo(0, 0); else if (muestra) ver(true); alAbrir.forEach(f => f(song)); }
 async function abre(id) { const s = ls.get('songs', []).find(s => s.id === id); if (!s) return; let b = null; try { b = await idb('readonly', t => t.get(id)); } catch {} open(s, b); }
-$('songs').onclick = async e => { const bt = e.target.closest('button'); if (!bt) return; const o = bt.dataset.open, d = bt.dataset.del, L = listas(), l = L.find(x => x.id === ver);
-  if (bt.dataset.pon && l) { const i = l.ids.indexOf(bt.dataset.pon); i < 0 ? l.ids.push(bt.dataset.pon) : l.ids.splice(i, 1); guardaL(L); return list(); }
-  if (bt.dataset.mv && l) { const v = enLista(l).map(s => s.id), i = v.indexOf(bt.dataset.id), k = v[i+ +bt.dataset.mv], x = l.ids.indexOf(v[i]), y = l.ids.indexOf(k); [l.ids[x], l.ids[y]] = [l.ids[y], l.ids[x]]; guardaL(L); return list(); }
-  if (d) { const a = ls.get('songs', []), i = a.findIndex(s => s.id === d), old = a[i]; ls.set('nube.dead', { ...ls.get('nube.dead', {}), [d]:Date.now() }); ls.set('songs', a.filter(s => s.id !== d)); list(); const t = setTimeout(() => { idb('readwrite', t => t.delete(d)).catch(() => {}); typeof Pistas === 'object' && Pistas.olvida(d); Repertorio.olvida(old); }, 6500);
-    return say('Canción borrada.', () => { clearTimeout(t); const b = ls.get('songs', []); b.splice(i, 0, { ...old, mod:Date.now() }); const g = ls.get('nube.dead', {}); delete g[d]; ls.set('nube.dead', g); ls.set('songs', b); list(); }); }
-  if (o) { cola = ver; await abre(o); $('hero').scrollIntoView({ behavior:suave() }); } };
-
-const T = ['file','mic','text','notes'];
-function tab(t) { T.forEach(o => { $('pane-'+o).hidden = o !== t; $('tab-'+o).setAttribute('aria-selected', o === t); }); $('s-canciones').classList.toggle('notas', t === 'notes'); if (t === 'notes') { stop(); keys(); } }
 if (innerWidth > 900) $('opts').open = true;
 /* ---------- Entrada: archivo ---------- */
 function trabaja(url, msg) { return new Promise((ok, no) => { let w, any = false; try { w = new Worker(url); } catch (e) { e.nada = 1; return no(e); }
@@ -193,7 +183,7 @@ async function runDSP(x, y) { // red neuronal; si no puede, el motor sencillo en
 }
 let busy = false;
 async function load(blob, title) {
-  if (busy) return; busy = true; $('bar').hidden = false; $('bar').querySelector('i').style.width = '8%'; estado('Leyendo el audio…');
+  if (busy) return; busy = true; Panel.cierra(); $('bar').hidden = false; scrollTo({ top:0, behavior:suave() }); $('bar').querySelector('i').style.width = '8%'; estado('Leyendo el audio…');
   try {
     let buf; try { const O = window.OfflineAudioContext || webkitOfflineAudioContext; buf = await new O(1, 1, 44100).decodeAudioData(await blob.arrayBuffer()); } catch { throw new Error('formato'); }
     if (buf.duration < 3) throw new Error('corto'); if (buf.duration > 1200) throw new Error('largo');
@@ -203,7 +193,7 @@ async function load(blob, title) {
     catch { const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a, k = buf.sampleRate/SR; x = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = Math.floor(i*k); j < (i+1)*k && j < a.length; j++) { s += a[j]+b[j]; c++; } x[i] = c ? s/c/2 : 0; } }
     const { simple, ...r } = await runDSP(x, y), s = { id: String(Date.now()), title, ...r };
     s.beats = s.beats.map(b => +b.toFixed(3)); open(s, blob); save(); list(); idb('readwrite', t => t.put(blob, song.id)).catch(() => {});
-    say(simple ? 'Lista, con el detector sencillo: sin conexión no he podido bajar el bueno. Vuelve a elegir el archivo para mejorarla.' : 'Lista. Toca un compás para ir a ese punto.'); $('hero').scrollIntoView({ behavior:suave() });
+    say(simple ? 'Lista, con el detector sencillo: sin conexión no he podido bajar el bueno. Vuelve a elegir el archivo para mejorarla.' : 'Lista. Toca un compás para ir a ese punto.');
   } catch (e) { console.warn(e); say({ formato:'No he podido leer ese archivo. Prueba con MP3, WAV o M4A sin protección.', corto:'Es demasiado corto: necesito al menos 3 segundos.', largo:'Es demasiado largo: el máximo son 20 minutos.', silencio:'Ese audio está en silencio.' }[e.message] || 'Algo ha fallado al analizarla. Prueba con otro archivo.'); }
   $('bar').hidden = true; busy = false;
 }
@@ -215,9 +205,9 @@ addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefa
 /* ---------- Entrada: micrófono ---------- */
 let mic, pide = 0;
 $('mic').onclick = async () => {
-  if (mic) return mic.stop(); if (busy) return; stop(); Sonido.stop(); let st, m; const a = ctx();
+  if (mic || busy) return; Panel.cierra(); stop(); Sonido.stop(); let st, m; const a = ctx();
   const my = ++pide; try { m = await Sonido.mic(); st = m.st; if (my !== pide) return m.close(); }
-  catch (e) { return say(Sonido.micError(e)+' También puedes grabar un audio y elegirlo en Archivo.'); }
+  catch (e) { return say(Sonido.micError(e)+' También puedes grabar un audio y elegirlo en «Audio o vídeo».'); }
   const src = a.createMediaStreamSource(st), an = a.createAnalyser(), D = Math.round(a.sampleRate/SR), raw = new Float32Array(an.fftSize = 16384), x = new Float32Array(N), sm = new Float64Array(24), votes = [], t0 = Date.now(); src.connect(an);
   let rec, parts = []; try { rec = new MediaRecorder(st); rec.ondataavailable = e => parts.push(e.data); rec.start(1000); } catch {}
   live = { c:null, hist:[] };
@@ -227,11 +217,12 @@ $('mic').onclick = async () => {
     const b = bestChord(sm), k = b.r+'|'+b.q; votes.push(k); if (votes.length > 4) votes.shift(); if (b.v < .72 || votes.filter(v => v === k).length < 3) return;
     if (!live.c || live.c.r !== b.r || live.c.q !== b.q) { live.c = { r:b.r, q:b.q }; live.hist = [...live.hist, live.c].slice(-6); hero(); } }, 110);
   const tr = song.tr, cp = song.capo; song.tr = song.capo = 0; // en directo, sin transportar
-  mic = { stop() { clearInterval(id); mic = null; live = null; song.tr = tr; song.capo = cp; $('mic').textContent = 'Empezar a escuchar'; $('micinfo').textContent = ''; src.disconnect(); hero();
-    const end = () => { m.close(); if (parts.length) load(new Blob(parts, { type: rec.mimeType }), 'Grabación del '+new Date().toLocaleString('es-ES', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })); };
+  mic = { stop(tira) { clearInterval(id); mic = null; live = null; song.tr = tr; song.capo = cp; src.disconnect(); if (song.id === 'demo' && !tira) ver(false); hero();
+    const end = () => { m.close(); if (parts.length && !tira) load(new Blob(parts, { type: rec.mimeType }), 'Grabación del '+new Date().toLocaleString('es-ES', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })); };
     if (rec && rec.state !== 'inactive') { rec.onstop = end; rec.stop(); } else end(); } };
-  $('mic').textContent = 'Parar y sacar la canción'; say(''); hero(); $('hero').scrollIntoView({ behavior:suave(), block:'nearest' });
+  $('micinfo').textContent = 'Pon la canción cerca. Al parar, tendrás todos los compases.'; say(''); ver(true); hero();
 };
+$('micpara').onclick = () => mic?.stop();
 
 /* ---------- Entrada: texto ---------- */
 const PC={do:0,re:2,mi:4,fa:5,sol:7,la:9,si:11,c:0,d:2,e:4,f:5,g:7,a:9,b:11},R='Do|Re|Mi|Fa|Sol|La|Si|DO|RE|MI|FA|SOL|LA|SI|[A-G]';
@@ -268,11 +259,17 @@ function parseSheet(txt){let n=0;const add=(o,s)=>{const c=toma(s);if(c){n++;o.p
   if(ac){l.split(/([\s|]+)/).forEach(p=>{if(p&&!add(o,p))o.push({t:p});});o.ch=1;return o;}
   l.split(/(\[[^\]\s]+\])/).forEach(p=>{if(!p)return;if(!(p[0]==='['&&add(o,p.slice(1,-1))))o.push({t:p});});return o;});
  return{lines:out.map(l=>l.ch?[{t:''},...l]:l),n};}
-$('usetext').onclick = () => { const lim = Repertorio.limpia($('paste').value); if (lim.title) $('paste').value = lim.texto; const { lines, n } = parseSheet(lim.texto); if (!n) return say('No veo acordes en ese texto. Tienen que ir en su propia línea, encima de la letra, o entre corchetes.');
-  lines.forEach(l => { if (l[0]?.t === '' ) l.shift(); }); const h = new Float64Array(12); lines.flat().forEach(t => t.c && Q[t.c.q][0].forEach((i, k) => h[mod(t.c.r+i)] += k ? 1 : 1.6)); const k = findKey([...h]);
-  const f = Repertorio.toma() || (lim.title ? lim : null), tm = !/capo/i.test($('paste').value) && $('paste').value.match(/^\s*to[mn]o?\s*:\s*(\S+)/im), tk = tm && parse(tm[1]);
-  open({ id:String(Date.now()), title: f?.title || $('query').value.trim() || 'Letra pegada', lines, key: tk ? { r:tk.r, minor:/^m(?!aj)/.test(tk.q) } : { r:k.r, minor:k.minor } }); save(); list(); if (f) Repertorio.completa(song, f); say(''); $('paste').value = ''; ls.set('draft', ''); Lector.open(); };
-$('paste').value = ls.get('draft', ''); $('paste').oninput = e => ls.set('draft', e.target.value);
+const cuenta = t => parseSheet(t).n;
+// Primer verso, para nombrar una canción de la que no se sabe el título
+const verso = lines => lines.filter(l => !l.some(t => t.c)).map(l => l.map(t => t.t).join('').trim()).find(x => x.split(/\s+/).length > 1 && !/^[\[(]|:|\|/.test(x))?.slice(0, 48);
+function cifra(f, en) { // guarda una cifra ya leída; en: canción que solo tenía la ficha
+  const { lines, n } = parseSheet(f.texto); if (!n) return null; lines.forEach(l => { if (l[0]?.t === '') l.shift(); });
+  const h = new Float64Array(12); lines.flat().forEach(t => t.c && Q[t.c.q][0].forEach((i, k) => h[mod(t.c.r+i)] += k ? 1 : 1.6)); const k = findKey([...h]), tk = f.tono && !/capo/i.test(f.texto) && parse(f.tono);
+  open({ ...en, id:en?.id || String(Date.now()), title:f.title || en?.title || verso(lines) || 'Canción sin título', lines, key:tk ? { r:tk.r, minor:/^m(?!aj)/.test(tk.q) } : { r:k.r, minor:k.minor }, info:{ ...en?.info, ...(f.artista && { artista:f.artista }), ...(f.album && { album:f.album }), ...(f.anio && { anio:f.anio }), ...(f.enlace && { enlace:f.enlace }) } });
+  save(); list(); return song;
+}
+function guardaEn(s) { if (song === s) return save(); const a = ls.get('songs', []), i = a.findIndex(x => x.id === s.id); if (i >= 0) { a[i] = { ...s, mod:Date.now() }; ls.set('songs', a); } } // aunque ya se haya abierto otra
+const tono = s => { if (!s.key) return null; const n = (opt.nota === 'en' ? EN : ES)[mod(s.key.r+(s.tr || 0))]; return { n:n+(s.key.minor ? 'm' : ''), h:hue({ r:mod(s.key.r+(s.tr || 0)) }) }; };
 
 /* ---------- Entrada: notas ---------- */
 const picked = new Set();
@@ -281,14 +278,15 @@ const press = e => { const k = e.target.dataset.k; if (k == null) return; picked
 $('keys').onclick = press; $('keys').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(e); } };
 $('clearnotes').onclick = () => { picked.clear(); keys(); };
 
-T.forEach(t => $('tab-'+t).onclick = () => tab($('tab-'+t).getAttribute('aria-selected') === 'true' ? null : t));
+for (const b of document.querySelectorAll('[data-panel=p-notas]')) b.addEventListener('click', () => { stop(); keys(); });
 
 /* ---------- Canción de ejemplo, tocada por la propia página ---------- */
 const four = (r, q = '') => Array.from({ length:4 }, () => ({ r, q })), demo = [...four(7), ...four(2), ...four(4,'m'), ...four(0), ...four(7), ...four(2), ...four(0,'maj7'), ...four(2,'7'), ...four(4,'m'), ...four(0), ...four(7), ...four(2), ...four(9,'m7'), ...four(2,'7'), ...four(7), ...four(7)];
 function wav(x) { const b = new DataView(new ArrayBuffer(44+x.length*2)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o+i, c.charCodeAt())); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); w(0,'RIFF'); b.setUint32(4, 36+x.length*2, true); w(8,'WAVEfmt '); b.setUint32(16,16,true); b.setUint16(20,1,true); b.setUint16(22,1,true); b.setUint32(24,SR,true); b.setUint32(28,SR*2,true); b.setUint16(32,2,true); b.setUint16(34,16,true); w(36,'data'); b.setUint32(40,x.length*2,true); x.forEach((v, i) => b.setInt16(44+i*2, v/m*28000, true)); return new Blob([b], { type:'audio/wav' }); }
-open({ id:'demo', title:'Canción de ejemplo', chords:demo, beats:demo.map((_, i) => +(i*60/92).toFixed(3)), bpm:92, dur:demo.length*60/92+1.5, key:{ r:7, minor:false } });
+open({ id:'demo', title:'Canción de ejemplo', chords:demo, beats:demo.map((_, i) => +(i*60/92).toFixed(3)), bpm:92, dur:demo.length*60/92+1.5, key:{ r:7, minor:false } }, null, false);
+const ejemplo = { ...song }; $('ejemplo').onclick = () => { open(ejemplo); setAudio(wav(synth(demo, 92))); };
 setTimeout(() => { if (song.id === 'demo') setAudio(wav(synth(demo, 92))); }, 100);
-window.Canciones = { open, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, acorde: () => suena(seq()[cur]), acordes: () => [...new Map(seq().map(suena).filter(Boolean).map(a => [a.n, a])).values()], fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle: () => $('pp').onclick(), seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
-  key: () => note(song.key.r+song.tr)+(song.key.minor ? ' menor' : ' mayor'), shift(k, d) { const v = song[k]+d; song[k] = k === 'tr' ? (v > 11 || v < -11 ? 0 : v) : Math.max(0, Math.min(9, v)); save(); }, stop() { pide++; mic?.stop(); stop(); label(); } };
+window.Canciones = { open, ver, vista, cifra, cuenta, tono, guardaEn, enLista, guardaL, cola(id) { cola = id; }, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, acorde: () => suena(seq()[cur]), acordes: () => [...new Map(seq().map(suena).filter(Boolean).map(a => [a.n, a])).values()], fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle: () => $('pp').onclick(), seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
+  key: () => note(song.key.r+song.tr)+(song.key.minor ? ' menor' : ' mayor'), shift(k, d) { const v = song[k]+d; song[k] = k === 'tr' ? (v > 11 || v < -11 ? 0 : v) : Math.max(0, Math.min(9, v)); save(); }, stop() { pide++; mic?.stop(true); stop(); label(); } };
 $('practice').onclick = () => { if (!song.key || !seq().filter(Boolean).length) return say('Esta canción no tiene acordes para practicar.'); Oido.cancion({ title: song.title, key: { r: mod(song.key.r+song.tr), minor: song.key.minor }, chords: seq().filter(Boolean).map(c => ({ r: mod(c.r+song.tr), q: Q[c.q] ? SIMPLE[c.q] ?? c.q : '' })) }); };
 }

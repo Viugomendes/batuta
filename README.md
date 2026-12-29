@@ -65,7 +65,7 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 
 ## Instalarla
 
-No hay que descargar nada de una tienda. Abre **[viugomendes.github.io/batuta](https://viugomendes.github.io/batuta/)** y:
+No hay que descargar nada de una tienda. Abre **[viugomendes.github.io/batuta](https://viugomendes.github.io/batuta/)**. La primera vez, la propia web te enseña cómo hacerlo en tu navegador, y luego lo tienes en *Ajustes*. En resumen:
 
 | Dónde | Cómo |
 |---|---|
@@ -91,7 +91,9 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `instrumentos.js` | Teclado, guitarra y batería virtuales |
 | `tutorial.js` | Tutorial de YouTube junto a la canción |
 | `sonido.js`, `sonidos/` | Piano, guitarra y guardado local |
-| `canciones.js`, `lector.js`, `posturas.js` | Canciones, cifras y posturas |
+| `biblioteca.js` | Tus canciones y tus listas |
+| `cifra.js` | Saca título, artista y tono de lo que se pega o se comparte |
+| `canciones.js`, `lector.js`, `posturas.js` | La canción abierta, cifras y posturas |
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
 | `partitura.js` | Partituras |
 | `oido.js`, `tocar.js`, `afinador.js` | Los otros tres apartados |
@@ -108,7 +110,7 @@ python -m http.server 8000
 
 Y abre http://localhost:8000
 
-Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`.
+Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`.
 
 <details>
 <summary><b>Activar las cuentas (opcional)</b></summary>

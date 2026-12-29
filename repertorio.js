@@ -6,22 +6,64 @@ const ES = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'],
 const json = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(u, { signal:c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
 let ficha = null, res = [];
 
-async function busca(q) { // catálogo de Apple; si falla, MusicBrainz
-  try { const d = await json('https://itunes.apple.com/search?entity=song&limit=8&country=ES&term='+enc(q)); return d.results.map(x => ({ title:x.trackName, artista:x.artistName, album:x.collectionName, anio:(x.releaseDate || '').slice(0, 4), dur:Math.round((x.trackTimeMillis || 0)/1000) })); }
-  catch { const d = await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit=8&query='+enc(q.replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, ' '))); return d.recordings.map(x => ({ title:x.title, artista:(x['artist-credit'] || []).map(a => a.name+(a.joinphrase || '')).join(''), album:x.releases?.[0]?.title, anio:(x['first-release-date'] || '').slice(0, 4), dur:Math.round((x.length || 0)/1000) })); }
+async function busca(q, pais = 'ES', n = 8) { // catálogo de Apple; si falla, MusicBrainz
+  try { const d = await json('https://itunes.apple.com/search?entity=song&limit='+n+'&country='+pais+'&term='+enc(q)); return d.results.map(x => ({ title:x.trackName, artista:x.artistName, album:x.collectionName, anio:(x.releaseDate || '').slice(0, 4), dur:Math.round((x.trackTimeMillis || 0)/1000) })); }
+  catch { const d = await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit='+n+'&query='+enc(q.replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, ' '))); return d.recordings.map(x => ({ title:x.title, artista:(x['artist-credit'] || []).map(a => a.name+(a.joinphrase || '')).join(''), album:x.releases?.[0]?.title, anio:(x['first-release-date'] || '').slice(0, 4), dur:Math.round((x.length || 0)/1000) })); }
 }
 async function tono(f) { // GetSongBPM: solo si hay clave en config.js
   if (typeof CONFIG !== 'object' || !CONFIG.getsong || DENTRO) return null; const key = 'api_key='+enc(CONFIG.getsong);
   try { const d = await json(`https://api.getsong.co/search/?${key}&type=both&limit=5&lookup=`+enc(`song:${f.title} artist:${f.artista}`)); if (!Array.isArray(d.search) || !d.search.length) return null; let s = d.search[0]; if (!s.key_of || !s.tempo) s = (await json(`https://api.getsong.co/song/?${key}&id=`+enc(s.id))).song || s;
     const k = s.key_of && C.parse(s.key_of), bpm = Math.round(+s.tempo); return { key:k ? { r:k.r, minor:/^m(?!aj)/.test(k.q) } : null, bpm:bpm > 20 && bpm < 400 ? bpm : null }; } catch { return null; }
 }
-/* ---------- Buscar ---------- */
-const links = q => { $('cc').href = cifra(q); };
-$('query').addEventListener('input', () => { ficha = null; links($('query').value); }); links('');
-$('fq').onsubmit = async e => { e.preventDefault(); const q = $('query').value.trim(); if (!q) return; if (DENTRO) return void ($('res').innerHTML = '<p class="soft">La búsqueda funciona en la versión publicada de Batuta. Aquí puedes abrir Cifra Club y pegar la canción.</p>');
-  $('res').innerHTML = '<p class="soft" role="status">Buscando…</p>'; try { res = await busca(q); $('res').innerHTML = res.length ? res.map((x, i) => `<button data-r="${i}" aria-pressed="false"><b>${esc(x.title)}</b><small>${esc([x.artista, x.album, x.anio].filter(Boolean).join(', '))}</small></button>`).join('') : '<p class="soft">No he encontrado nada con ese nombre.</p>'; } catch { $('res').innerHTML = '<p class="soft">No se ha podido buscar. Comprueba la conexión.</p>'; } };
-$('res').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; ficha = res[b.dataset.r]; $('query').value = ficha.title+' '+ficha.artista; links($('query').value); for (const x of $('res').children) x.setAttribute('aria-pressed', x === b); };
-$('pega').onclick = async () => { let t = ''; try { const I = await navigator.clipboard.read(); for (const i of I) { const k = i.types.find(x => x.startsWith('image/')); if (k && !i.types.includes('text/plain')) return adjunta([await i.getType(k)]); if (i.types.includes('text/plain')) t = await (await i.getType('text/plain')).text(); } } catch { $('paste').focus(); return Aviso('Pega el texto en el recuadro con el teclado o manteniendo pulsado.'); } if (!t.trim()) return Aviso('No hay nada copiado.'); $('paste').value = t; $('paste').dispatchEvent(new Event('input')); $('usetext').click(); };
+/* ---------- Pegar o buscar una cifra ---------- */
+// Ficha que espera su cifra: se comparte o se copia el enlace primero y la cifra después
+const espera = f => Datos.set('pendiente', f && { ...f, t:Date.now() }), pendiente = () => { const p = Datos.get('pendiente', null); return p && Date.now()-p.t < 36e5 ? p : null; };
+const misma = (a, b) => Cifra.norma(a.title) === Cifra.norma(b.title) && (!a.artista || !b.artista || Cifra.norma(a.artista) === Cifra.norma(b.artista));
+const guardadas = f => Datos.get('songs', []).filter(s => f.enlace && s.info?.enlace === f.enlace || f.title && misma(f, { title:s.title, artista:s.info?.artista }));
+const hueca = s => s && s.lines && !s.lines.length && !s.docs?.length;
+let hueco = null, leida = null, tq, turno = 0; // hueco: canción que solo tiene ficha y va a recibir la cifra
+const INFO = 'Copia la página de la cifra, o su enlace, y pulsa Pegar. Relleno yo el título, el artista, el tono y lo demás.';
+const info = (t, bien) => { $('c-info').textContent = t; $('c-info').classList.toggle('bien', !!bien); };
+const enlaza = () => { $('cc').href = leida?.enlace || cifra([$('c-tit').value, $('c-art').value].join(' ').trim()); $('cc').textContent = leida?.enlace ? 'Abrir en Cifra Club' : 'Buscar en Cifra Club'; };
+const campos = f => { if (f.title) $('c-tit').value = f.title; if (f.artista) $('c-art').value = f.artista; enlaza(); };
+function abreCifra(s) { // s: rellenar una canción que ya tiene ficha
+  hueco = s || null; leida = null; ficha = null; $('res').innerHTML = ''; $('fq').reset(); $('paste').value = Datos.get('draft', ''); const p = !s && pendiente(); if (s) { leida = { enlace:s.info?.enlace }; campos({ title:s.title, artista:s.info?.artista }); } else if (p) { leida = { enlace:p.enlace }; campos(p); } enlaza(); info(INFO); if (!$('p-cifra').open) Panel.abre('p-cifra'); $('pega').focus({ preventScroll:true });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-panel=p-cifra]')) abreCifra(); });
+function procesa(t) { // lo pegado: si trae título y acordes, se guarda sin preguntar nada más
+  const m = Cifra.lee(t), n = C.cuenta(m.texto); if (m.title) leida = m; else if (n) leida = { ...leida, ...m, title:'', artista:'', enlace:m.enlace || leida?.enlace }; if (m.title) { ficha = null; campos(m); }
+  if (n) { $('paste').value = m.texto; Datos.set('draft', m.texto); if ($('c-tit').value.trim()) return guarda(); info(`Tengo la cifra, con ${n} acordes. ¿Qué canción es? Escribe el título y elígela.`, 1); $('c-tit').focus(); return; }
+  if (m.title) { $('paste').value = ''; espera({ title:m.title, artista:m.artista, enlace:m.enlace, aprox:m.aprox }); return info(`Es «${m.title}», de ${m.artista || 'artista desconocido'}. Ahora copia la cifra y vuelve a pulsar Pegar.`, 1); }
+  info('No veo acordes en ese texto. Tienen que ir en su propia línea, encima de la letra, o entre corchetes.');
+}
+function guarda() {
+  const t = $('paste').value, m = Cifra.lee(t), title = $('c-tit').value.trim(), artista = $('c-art').value.trim(); if (!C.cuenta(m.texto)) { info(t.trim() ? 'No veo acordes en ese texto. Tienen que ir en su propia línea, encima de la letra, o entre corchetes.' : 'Falta la cifra. Cópiala y pulsa Pegar.'); return $('p-cifra').scrollTo({ top:0, behavior:suave() }); }
+  const f = { ...m, tono:m.tono || leida?.tono || '', enlace:m.enlace || leida?.enlace, title:title || m.title, artista:artista || m.artista, ...(ficha && misma(ficha, { title, artista }) && { album:ficha.album, anio:ficha.anio }) }; añade(f, hueco || guardadas(f).find(hueca));
+}
+function añade(f, en) { // guarda, abre la letra y completa la ficha por detrás
+  Panel.cierra(); const s = C.cifra(f, en); if (!s) return; Datos.set('draft', ''); espera(null); hueco = leida = ficha = null; Lector.open(); if (!f.title && !en?.title) Aviso(`Guardada como «${s.title}». Cámbiale el nombre con el lápiz.`); else auto(s); return s;
+}
+async function auto(s) { // corrige tildes y añade álbum, año y tempo; nunca pisa lo que se haya escrito a mano
+  if (DENTRO || !navigator.onLine || !s.title) return; const t0 = s.title, a0 = s.info?.artista || '', q = t0+' '+a0, corto = x => Cifra.norma(String(x).replace(/\s*[([].*$|\s+-\s+.*$/, '')), T = corto(t0) || Cifra.norma(t0), A = Cifra.norma(a0);
+  const casa = L => { const v = L.filter(x => corto(x.title) === T && (!A || [Cifra.norma(x.artista)].some(y => y === A || y.startsWith(A+' ') || y.endsWith(' '+A)))); const e = v.filter(x => Cifra.norma(x.title) === Cifra.norma(t0)), w = e.length ? e : v; return w.filter(x => x.anio).sort((x, y) => x.anio-y.anio)[0] || w[0]; }; // mejor la original que un directo
+  let x; if (a0) try { x = casa(await busca(q, 'ES', 25)) || casa(await busca(q, 'BR', 25)); } catch {}
+  const pon = () => { C.guardaEn(s); if (C.song() === s) { C.draw(); if (!Panel.abierto('p-ficha')) pinta(); Lector.titulo(); } };
+  if (x && s.title === t0 && (s.info?.artista || '') === a0) { if (Cifra.norma(x.title) === Cifra.norma(t0)) s.title = x.title; if (Cifra.norma(x.artista) === A) s.info = { ...s.info, artista:x.artista }; s.info = { ...s.info, album:s.info?.album || x.album, anio:s.info?.anio || x.anio }; pon(); }
+  if (!s.bpm || !s.key) try { const e = await estima({ title:s.title, artista:s.info?.artista }); if (e) { if (!s.key && s.lines && !s.lines.length) s.key = e.key; if (!s.bpm && e.bpm) { s.bpm = e.bpm; s.info = { ...s.info, est:1 }; } pon(); } } catch {}
+}
+async function lee() { // del portapapeles: texto o captura
+  let t = ''; try { const I = await navigator.clipboard.read(); for (const i of I) { const k = i.types.find(x => x.startsWith('image/')); if (k && !i.types.includes('text/plain')) return void adjunta([await i.getType(k)]); if (i.types.includes('text/plain')) t = await (await i.getType('text/plain')).text(); } } catch { $('paste').focus(); return info('El navegador no me deja leer lo copiado. Pégalo tú en el recuadro de abajo.'); } if (!t.trim()) return info('No hay nada copiado.'); procesa(t);
+}
+$('pega').onclick = lee; $('f-pega').onclick = () => { abreCifra(C.song()); lee(); };
+$('paste').addEventListener('paste', e => { const t = e.clipboardData?.getData('text/plain'); if (t && !$('paste').value.trim()) { e.preventDefault(); procesa(t); } }); $('paste').addEventListener('input', () => Datos.set('draft', $('paste').value));
+document.addEventListener('paste', e => { if ($('s-canciones').hidden || C.vista() !== 'lista' || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea')) return; const f = [...(e.clipboardData?.files || [])], t = e.clipboardData?.getData('text/plain'); if (t?.trim()) { abreCifra(); procesa(t); } else if (f.length) adjunta(f); }); // Ctrl+V sin abrir nada
+$('fq').onsubmit = e => { e.preventDefault(); guarda(); };
+for (const i of ['c-tit','c-art']) $(i).addEventListener('input', () => { ficha = null; leida = leida && { ...leida, enlace:'' }; enlaza(); clearTimeout(tq); tq = setTimeout(sugiere, 450); });
+async function sugiere() {
+  const q = [$('c-tit').value, $('c-art').value].join(' ').trim(), n = ++turno; if (DENTRO || $('c-tit').value.trim().length < 3) return void ($('res').innerHTML = ''); let L; try { L = await busca(q); } catch { if (n === turno) $('res').innerHTML = '<p class="soft">Sin conexión con el catálogo. Puedes escribir los datos a mano.</p>'; return; } if (n !== turno) return;
+  const ya = new Set(); res = L.filter(x => { const k = Cifra.norma(x.title+'|'+x.artista); return !ya.has(k) && ya.add(k); }).slice(0, 4); $('res').innerHTML = res.map((x, i) => `<button type="button" data-r="${i}"><b>${esc(x.title)}</b><small>${esc([x.artista, x.anio].filter(Boolean).join(', '))}</small></button>`).join('');
+}
+$('res').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; ficha = res[b.dataset.r]; campos(ficha); $('res').innerHTML = ''; if ($('paste').value.trim()) return guarda(); espera({ title:ficha.title, artista:ficha.artista }); info(`«${ficha.title}», de ${ficha.artista}. Ahora búscala en Cifra Club, copia la cifra y pulsa Pegar.`, 1); };
 
 async function estima(f) { // AcousticBrainz: análisis automáticos abiertos (CC0), por votación entre las grabaciones
   const m = async q => { for (let i = 0; ; i++) try { return await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit=25&query='+enc(q)); } catch (e) { if (i) throw e; await new Promise(r => setTimeout(r, 1500)); } }, lim = s => s.replace(/["\\]/g, ' ').replace(/\s*[([-].*(remaster|live|version|directo|vivo).*$/i, '');
@@ -34,17 +76,10 @@ async function identifica(s) { // AcoustID: reconoce archivos enteros, no el mic
   const r = await fetch('https://api.acoustid.org/v2/lookup', { method:'POST', body:new URLSearchParams({ client:CONFIG.acoustid, ...(u && { user:u }), duration:Math.round(s.dur), fingerprint:fp, meta:'recordings releasegroups', format:'json' }) }), d = await r.json(); if (d.status !== 'ok') throw new Error(/user/i.test(d.error?.message) ? 'clave' : 'servicio');
   const o = new Map(); for (const x of d.results || []) for (const y of x.recordings || []) if (y.title) { const art = (y.artists || []).map(z => z.name+(z.joinphrase || '')).join(''); o.has(y.title+art) || o.set(y.title+art, { title:y.title, artista:art, album:y.releasegroups?.[0]?.title || '', anio:'' }); } return [...o.values()].slice(0, 5);
 }
-// Deja solo la cifra cuando se pega una página entera
-function limpia(t) {
-  let L = t.replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\u00a0/g, ' ').replace(/\r/g, '').split('\n'), title = '', artista = ''; const find = (re, d = 0) => L.findIndex((l, i) => i >= d && re.test(l.trim()));
-  const a = find(/^pular para o conte[úu]do$/i), z0 = find(/^(composi[çc][ãa]o( de)?\s*:|todos artistas$|colabora[çc][ãa]o e revis[ãa]o)/i, Math.max(0, a)); if (z0 > 0) L = L.slice(0, z0);
-  if (a >= 0) { L = L.slice(a+1); const n = L.map((l, i) => [l.trim(), i]).filter(x => x[0]); if (n.length > 1) { title = n[0][0]; artista = n[1][0]; L = L.slice(n[1][1]+1); } const k = L.findIndex(l => /^\s*tom\s*:/i.test(l)); if (k > 0 && k < 40) L = L.slice(k); }
-  return { title, artista, texto:L.join('\n').replace(/^\n+/, '').replace(/\n{4,}/g, '\n\n').trimEnd() };
-}
 /* ---------- Capturas y PDF: se quedan en este dispositivo ---------- */
 const esDoc = f => /^image\/|^application\/pdf$/.test(f.type) || Partitura.es(f);
 async function adjunta(files, s) {
-  files = [...files].filter(esDoc); if (!files.length) return Aviso('Elige una imagen, un PDF, un MusicXML o un archivo de Guitar Pro.'); const nueva = !s, f = nueva && toma(); s ||= { id:String(Date.now()), title:f?.title || $('query').value.trim() || files[0].name?.replace(/\.[^.]+$/, '') || 'Captura', lines:[], ...(f && { info:{ artista:f.artista, album:f.album, anio:f.anio } }) };
+  files = [...files].filter(esDoc); if (!files.length) return Aviso('Elige una imagen, un PDF, un MusicXML o un archivo de Guitar Pro.'); const nueva = !s, abierta = $('p-cifra').open, f = nueva && (ficha || abierta && $('c-tit').value.trim() && { title:$('c-tit').value.trim(), artista:$('c-art').value.trim() }); Panel.cierra(); s ||= { id:String(Date.now()), title:f?.title || files[0].name?.replace(/\.[^.]+$/, '') || 'Captura', lines:[], ...(f && { info:{ artista:f.artista, album:f.album, anio:f.anio } }) };
   const docs = [...(s.docs || [])]; try { for (const x of files) { const id = 'doc.'+s.id+'.'+Math.random().toString(36).slice(2, 9); await C.idb('readwrite', t => t.put(x, id)); docs.push({ id, pdf:x.type === 'application/pdf', ...(Partitura.es(x) && { part:1 }) }); } } catch { return Aviso('No hay sitio en este navegador para guardarlo.'); }
   s.docs = docs; if (nueva) C.open(s); C.save(); C.lista(); pinta(); Lector.open(); Aviso('Guardado en este dispositivo.');
 }
@@ -58,27 +93,31 @@ async function verDocs(box, s) { // las páginas, una debajo de otra
     const q = document.createElement('button'); q.innerHTML = Ico('bin')+'Quitar'; q.onclick = () => { s.docs = s.docs.filter(x => x !== d); C.save(); w.remove(); const t = setTimeout(() => C.idb('readwrite', t => t.delete(d.id)).catch(() => {}), 6500); Aviso('Página quitada.', () => { clearTimeout(t); s.docs = [...s.docs, d]; C.save(); verDocs(box, s); }); }; w.append(q); }
 }
 const olvida = s => (s?.docs || []).forEach(d => C.idb('readwrite', t => t.delete(d.id)).catch(() => {}));
-const toma = () => { const f = ficha; ficha = null; return f; };
 $('capt').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) adjunta(f); };
 async function recibido() { // lo que llega con «Compartir» en el móvil
   if (location.hash !== '#compartido') return; history.replaceState(null, '', location.pathname+'#canciones'); dispatchEvent(new Event('hashchange')); let c, r, f; try { c = await caches.open('batuta-recibido'); r = await c.match('texto'); f = await c.match('archivo'); await caches.delete('batuta-recibido'); } catch { return; }
   if (f) { const b = await f.blob(), n = decodeURIComponent(f.headers.get('x-nombre') || 'Compartido'), file = new File([b], n, { type:b.type }); return esDoc(file) ? adjunta([file]) : C.carga(file); }
-  if (r) { const t = await r.text(); $('tab-text').getAttribute('aria-selected') === 'true' || $('tab-text').click(); if (/^\s*https?:\/\/\S+\s*$/.test(t) || !t.trim()) return Aviso('Ha llegado solo el enlace. Selecciona el texto de la cifra y comparte la selección.'); $('paste').value = t; $('usetext').click(); }
+  if (!r) return; const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { texto:t }; } const m = Cifra.compartido(d || {}), p = pendiente();
+  if (C.cuenta(m.texto) > 1) { // la cifra entera; si antes llegó su enlace, completa esa ficha
+    const f = m.title ? m : { ...m, title:p?.title || '', artista:p?.artista || '', enlace:p?.enlace }; if (f.title) return añade(f, guardadas(f).find(hueca)); abreCifra(); return procesa(m.texto); }
+  if (m.title) { const ya = guardadas(m); if (ya[0]) { await C.abre(ya[0].id); if (hueca(ya[0])) espera(m); return Aviso(hueca(ya[0]) ? 'Ya tenías la ficha. Falta la cifra.' : 'Esta canción ya la tienes.'); }
+    espera(m); C.open({ id:String(Date.now()), title:m.title, lines:[], info:{ artista:m.artista, ...(m.enlace && { enlace:m.enlace }) } }); C.save(); C.lista(); return auto(C.song()); }
+  abreCifra(); $('paste').value = m.texto; info('No he encontrado una cifra en lo que has compartido. Comparte la página de la canción, o selecciona la letra con sus acordes.');
 }
 addEventListener('hashchange', recibido); addEventListener('load', recibido);
 
 /* ---------- Ficha ---------- */
-async function completa(s, f) { if (f) { s.title = f.title; s.info = { artista:f.artista, album:f.album, anio:f.anio }; } const t = await tono({ title:s.title, artista:s.info?.artista || '' }); if (t) { if (t.key) s.key = t.key; if (t.bpm) s.bpm = t.bpm; s.info = { ...s.info, gs:1 }; } if (C.song() === s) { C.save(); C.draw(); pinta(); } return !!t; }
+async function completa(s, f) { if (f) { s.title = f.title; s.info = { ...s.info, artista:f.artista, album:f.album, anio:f.anio }; } const t = await tono({ title:s.title, artista:s.info?.artista || '' }); if (t) { if (t.key) s.key = t.key; if (t.bpm) s.bpm = t.bpm; s.info = { ...s.info, gs:1 }; } if (C.song() === s) { C.save(); C.draw(); pinta(); } return !!t; }
 const nomK = k => ES[k.r]+(k.minor ? ' menor' : ' mayor');
 function deriva() { // lo calculado, sin rehacer los campos que se están editando
-  const s = C.song(), i = s.info || {}, q = [s.title, i.artista].filter(Boolean).join(' '), k = s.key && { r:((s.key.r+s.tr)%12+12)%12, minor:s.key.minor }; $('dsum').textContent = [i.artista, i.anio].filter(Boolean).join(', ');
-  $('d-k').textContent = k ? `Relativo: ${ES[(k.r+(k.minor ? 3 : 9))%12]} ${k.minor ? 'mayor' : 'menor'}. Camelot: ${camelot(k)}.` : ''; $('d-t').href = tune(q); $('d-c').href = cifra(q);
+  const s = C.song(), i = s.info || {}, q = [s.title, i.artista].filter(Boolean).join(' '), k = s.key && { r:((s.key.r+s.tr)%12+12)%12, minor:s.key.minor };
+  $('d-k').textContent = k ? `Relativo: ${ES[(k.r+(k.minor ? 3 : 9))%12]} ${k.minor ? 'mayor' : 'menor'}. Camelot: ${camelot(k)}.` : ''; $('d-t').href = tune(q); $('d-c').href = i.enlace || cifra(q);
 }
 function pinta() {
-  const s = C.song(), d = $('dbody'); if (!d) return; $('datos').hidden = s.id === 'demo'; const i = s.info || {};
+  const s = C.song(), d = $('dbody'); if (!d) return; const i = s.info || {};
   const f = (n, l, v, x = '') => `<label class="f"><span>${l}</span><input type="text" data-f="${n}" value="${esc(v)}" ${x}></label>`;
   d.innerHTML = `<div class="dg">${f('title', 'Título', s.title)}${f('artista', 'Artista', i.artista)}${f('album', 'Álbum', i.album)}${f('anio', 'Año', i.anio, 'inputmode="numeric"')}<label class="f"><span>Tono original</span><select data-f="key">${s.key ? '' : '<option value="">Sin tono</option>'}${ES.flatMap((n, r) => [0, 1].map(m => `<option value="${r},${m}" ${s.key && s.key.r === r && !!s.key.minor === !!m ? 'selected' : ''}>${n} ${m ? 'menor' : 'mayor'}</option>`)).join('')}</select></label>${f('bpm', 'Pulsos por minuto', s.bpm || '', 'inputmode="numeric"')}</div>
-  <p class="soft" id="d-k" style="margin:12px 0"></p><div class="row"><button id="d-b">Buscar sus datos</button><button id="d-e">Estimar tono y tempo</button>${!s.lines && C.original() && CONFIG.acoustid && !DENTRO ? '<button id="d-i">¿Qué canción es?</button>' : ''}<a class="bt2" id="d-t" target="_blank" rel="noopener">Ver en Tunebat</a><a class="bt2" id="d-c" target="_blank" rel="noopener">Ver en Cifra Club</a><label class="bt2">Añadir captura o partitura<input type="file" id="d-f" accept="image/*,application/pdf,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" multiple hidden></label></div><div id="d-r" class="res"></div>${i.gs ? '<p class="soft" style="margin-top:12px">Tono y tempo de <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM.com</a></p>' : ''}`;
+  <p class="soft" id="d-k" style="margin:12px 0"></p><div class="row"><button id="d-b">Buscar sus datos</button><button id="d-e">Estimar tono y tempo</button>${!s.lines && C.original() && CONFIG.acoustid && !DENTRO ? '<button id="d-i">¿Qué canción es?</button>' : ''}<a class="bt2" id="d-t" target="_blank" rel="noopener">Ver en Tunebat</a><a class="bt2" id="d-c" target="_blank" rel="noopener">Ver en Cifra Club</a><label class="bt2">Añadir captura o partitura<input type="file" id="d-f" accept="image/*,application/pdf,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" multiple hidden></label></div><div id="d-r" class="res"></div>${i.est ? '<p class="soft" style="margin-top:12px">Tempo estimado por ordenador en AcousticBrainz. Corrígelo si no cuadra.</p>' : ''}${i.gs ? '<p class="soft" style="margin-top:12px">Tono y tempo de <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM.com</a></p>' : ''}`;
   deriva(); $('d-f').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) adjunta(f, s); }; $('d-e').onclick = async () => { if (DENTRO) return Aviso('La búsqueda funciona en la versión publicada de Batuta.'); const r = $('d-r'); r.innerHTML = '<p class="soft" role="status">Buscando…</p>'; r.onclick = null; let e; try { e = await estima({ title:s.title, artista:s.info?.artista }); } catch { return void (r.innerHTML = '<p class="soft">El catálogo no responde. Prueba dentro de un momento.</p>'); } if (C.song() !== s) return;
     if (!e) return void (r.innerHTML = '<p class="soft">No hay datos de esta canción. Comprueba el título y el artista.</p>'); r.innerHTML = `<p>Estimación: <b>${nomK(e.key)}</b>${e.bpm ? `, <b>${e.bpm}</b> pulsos/min` : ''}.</p><p class="soft">Calculado por ordenador en AcousticBrainz con ${e.n} ${e.n === 1 ? 'grabación' : 'grabaciones'}. Puede confundir el tono con su relativo.</p><button id="d-u">Usar estos datos</button>`; $('d-u').onclick = () => { s.key = e.key; if (e.bpm && s.lines) s.bpm = e.bpm; C.save(); C.draw(); pinta(); }; };
   if ($('d-i')) $('d-i').onclick = async () => { const r = $('d-r'); r.innerHTML = '<p class="soft" role="status">Escuchando…</p>'; let L; try { L = await identifica(s); } catch (e) { if (e.message !== 'clave') return void (r.innerHTML = '<p class="soft">No se ha podido identificar. Comprueba la conexión.</p>');
@@ -87,8 +126,9 @@ function pinta() {
   $('d-b').onclick = async () => { const q = [s.title, s.info?.artista].filter(Boolean).join(' '); if (DENTRO) return Aviso('La búsqueda funciona en la versión publicada de Batuta.'); const r = $('d-r'); r.innerHTML = '<p class="soft" role="status">Buscando…</p>'; let L; try { L = await busca(q); } catch { return void (r.innerHTML = '<p class="soft">No se ha podido buscar. Comprueba la conexión.</p>'); } if (C.song() !== s) return;
     r.innerHTML = L.length ? L.slice(0, 5).map((x, j) => `<button data-j="${j}"><b>${esc(x.title)}</b><small>${esc([x.artista, x.album, x.anio].filter(Boolean).join(', '))}</small></button>`).join('') : '<p class="soft">No he encontrado nada con ese nombre. Cambia el título y prueba otra vez.</p>'; r.onclick = e => { const j = e.target.closest('[data-j]')?.dataset.j; if (j != null) completa(s, L[j]); }; };
 }
-$('datos').addEventListener('change', e => { const n = e.target.dataset.f, v = e.target.value.trim(), s = C.song(); if (!n) return;
-  if (n === 'title') { if (v) s.title = v; } else if (n === 'key') { if (v) { const [r, m] = v.split(','); s.key = { r:+r, minor:m === '1' }; } } else if (n === 'bpm') { const b = Math.round(+v.replace(',', '.')); if (b > 20 && b < 400) s.bpm = b; } else s.info = { ...s.info, [n]:v }; C.save(); C.draw(); deriva(); });
+$('ficha').onclick = () => { pinta(); Panel.abre('p-ficha'); };
+$('dbody').addEventListener('change', e => { const n = e.target.dataset.f, v = e.target.value.trim(), s = C.song(); if (!n) return;
+  if (n === 'title') { if (v) s.title = v; } else if (n === 'key') { if (v) { const [r, m] = v.split(','); s.key = { r:+r, minor:m === '1' }; } } else if (n === 'bpm') { const b = Math.round(+v.replace(',', '.')); if (b > 20 && b < 400) { s.bpm = b; if (s.info) delete s.info.est; } } else s.info = { ...s.info, [n]:v }; C.save(); C.draw(); deriva(); Lector.titulo(); });
 C.alAbrir.push(() => pinta()); pinta();
-return { toma, limpia, verDocs, olvida, adjunta, completa, camelot, busca };
+return { verDocs, olvida, adjunta, completa, camelot, busca, edita: () => $('ficha').onclick() };
 })();
