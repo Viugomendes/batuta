@@ -23,6 +23,7 @@ function name(c, tr = song.tr) {
   if (opt.nota === 'num' && song.key) { const k = mod(c.r - song.key.r); let n = ROM[k]; if (/^(m(?!aj)|dim)/.test(c.q)) { n = n.toLowerCase(); s = s.replace(/^m(?!aj)/, ''); } return n + s; }
   return note(c.r+tr) + s + (c.b != null ? '/' + note(c.b+tr) : '');
 }
+const suena = c => (c = simp(c)) ? { r:mod(c.r+song.tr), q:Q[c.q] ? c.q : '', n:name(c) } : null; // acorde tal como se oye, para los instrumentos
 const plain = c => { const n = opt.nota === 'en' ? EN : ES; return n[c.r]+c.q+(c.b != null ? '/'+n[c.b] : ''); }; // sin depender de la canción abierta
 const esCh = l => l.some(t => t.c) && l.every(t => t.c || /^[\s|]*$/.test(t.t));
 const hue = c => c ? mod(c.r*7)*30 + 8 : 0;
@@ -99,7 +100,7 @@ let lit;
 function mark(scroll) {
   const b = [...$('grid').querySelectorAll('[data-i]')].findLast(e => +e.dataset.i <= cur); if (b === lit && b?.classList.contains('on')) return;
   lit?.classList.remove('on'); lit = b; b?.classList.add('on');
-  if (scroll && b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight-90 || r.top < 0) scrollTo({ top: scrollY+r.top-innerHeight*.35, behavior:suave() }); }
+  if (scroll && b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight-90-(document.getElementById('instr')?.offsetHeight || 0) || r.top < 0) scrollTo({ top: scrollY+r.top-innerHeight*.35, behavior:suave() }); }
 }
 const save = () => { if (song.id === 'demo') return; const a = ls.get('songs', []).filter(s => s.id !== song.id); song.mod = Date.now(); a.unshift(song); for (const s of a.splice(200)) idb('readwrite', t => t.delete(s.id)).catch(() => {}); if (!ls.set('songs', a)) say('No queda espacio en este navegador: esta canción no se ha guardado. Borra alguna.'); };
 const listas = () => ls.get('listas', []).filter(l => l && typeof l.id === 'string' && Array.isArray(l.ids)), guardaL = L => ls.set('listas', L);
@@ -287,7 +288,7 @@ const four = (r, q = '') => Array.from({ length:4 }, () => ({ r, q })), demo = [
 function wav(x) { const b = new DataView(new ArrayBuffer(44+x.length*2)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o+i, c.charCodeAt())); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); w(0,'RIFF'); b.setUint32(4, 36+x.length*2, true); w(8,'WAVEfmt '); b.setUint32(16,16,true); b.setUint16(20,1,true); b.setUint16(22,1,true); b.setUint32(24,SR,true); b.setUint32(28,SR*2,true); b.setUint16(32,2,true); b.setUint16(34,16,true); w(36,'data'); b.setUint32(40,x.length*2,true); x.forEach((v, i) => b.setInt16(44+i*2, v/m*28000, true)); return new Blob([b], { type:'audio/wav' }); }
 open({ id:'demo', title:'Canción de ejemplo', chords:demo, beats:demo.map((_, i) => +(i*60/92).toFixed(3)), bpm:92, dur:demo.length*60/92+1.5, key:{ r:7, minor:false } });
 setTimeout(() => { if (song.id === 'demo') setAudio(wav(synth(demo, 92))); }, 100);
-window.Canciones = { open, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle: () => $('pp').onclick(), seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
+window.Canciones = { open, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, acorde: () => suena(seq()[cur]), acordes: () => [...new Map(seq().map(suena).filter(Boolean).map(a => [a.n, a])).values()], fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle: () => $('pp').onclick(), seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
   key: () => note(song.key.r+song.tr)+(song.key.minor ? ' menor' : ' mayor'), shift(k, d) { const v = song[k]+d; song[k] = k === 'tr' ? (v > 11 || v < -11 ? 0 : v) : Math.max(0, Math.min(9, v)); save(); }, stop() { pide++; mic?.stop(); stop(); label(); } };
 $('practice').onclick = () => { if (!song.key || !seq().filter(Boolean).length) return say('Esta canción no tiene acordes para practicar.'); Oido.cancion({ title: song.title, key: { r: mod(song.key.r+song.tr), minor: song.key.minor }, chords: seq().filter(Boolean).map(c => ({ r: mod(c.r+song.tr), q: Q[c.q] ? SIMPLE[c.q] ?? c.q : '' })) }); };
 }

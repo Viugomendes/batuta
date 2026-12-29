@@ -77,7 +77,7 @@ No hay que descargar nada de una tienda. Abre **[viugomendes.github.io/batuta](h
 
 El audio se analiza **en tu dispositivo** y no se sube a ningún sitio. Tus canciones y tu progreso se guardan en tu navegador.
 
-Solo sale algo si lo pides tú: al buscar los datos de una canción se envía lo que escribes en el buscador y, si activas la copia de seguridad, tus datos van a tu cuenta.
+Solo sale algo si lo pides tú: al buscar los datos de una canción se envía lo que escribes en el buscador, al ver un tutorial te conectas a YouTube y, si activas la copia de seguridad, tus datos van a tu cuenta.
 
 ## Cómo está hecha
 
@@ -87,7 +87,9 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 |---|---|
 | `dsp.js` | Pulso, tonalidad, altura y detector de acordes sencillo |
 | `sep/acordes.js`, `sep/chordnet.js` | Acordes con red neuronal |
-| `sep/motor.js`, `pistas.js` | Separación en pistas |
+| `sep/motor.js`, `pistas.js` | Separación en pistas y práctica sin una de ellas |
+| `instrumentos.js` | Teclado, guitarra y batería virtuales |
+| `tutorial.js` | Tutorial de YouTube junto a la canción |
 | `sonido.js`, `sonidos/` | Piano, guitarra y guardado local |
 | `canciones.js`, `lector.js`, `posturas.js` | Canciones, cifras y posturas |
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
@@ -152,7 +154,7 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 - Pistas: [Spleeter](https://github.com/deezer/spleeter), de Deezer (MIT), convertido a ONNX. Los ejecuta ONNX Runtime Web (MIT).
 - Partituras: alphaTab (MPL-2.0) y la tipografía Bravura (OFL).
 - Posturas: derivadas en parte de [chords-db](https://github.com/tombatossals/chords-db) (MIT, © 2016 David Rubert).
-- Sonidos: Salamander Grand Piano, de Alexander Holm, y tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), modificados. Detalles en `sonidos/CREDITOS.txt`.
+- Sonidos: Salamander Grand Piano, de Alexander Holm, y tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), modificados. Batería: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0). Detalles en `sonidos/CREDITOS.txt`.
 - PDF.js (Apache-2.0), Chromaprint de @unimusic (MIT), cliente de Supabase (MIT).
 - Tipografías Fredoka y Figtree (OFL).
 

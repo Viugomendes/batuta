@@ -1,3 +1,6 @@
 Piano: Salamander Grand Piano, de Alexander Holm. Licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
 Guitarra: tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), con grabaciones de University of Iowa Electronic Music Studios.
 Cambios: selección de notas, recorte y conversión a MP3 mono.
+Batería: Virtuosity Drums, tocada por Austin McMahon y grabada en Virtuosity Musical Instruments (Boston). Licencia CC0 1.0 (https://github.com/sfzinstruments/virtuosity_drums).
+Cambios en la batería: mezcla de micrófonos, volumen, recorte y conversión a MP3.
+La carpeta largo/ tiene las mismas notas de piano y guitarra, con más duración, para los instrumentos virtuales.

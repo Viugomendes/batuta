@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <title>Batuta</title>
 <meta name="description" content="Saca los acordes de tus canciones, entrena el oído por lecciones, practica piano y guitarra, y afina. En español, gratis y sin anuncios.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://*.supabase.co https://itunes.apple.com https://musicbrainz.org https://api.getsong.co https://acousticbrainz.org https://api.acoustid.org; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://*.supabase.co https://itunes.apple.com https://musicbrainz.org https://api.getsong.co https://acousticbrainz.org https://api.acoustid.org; worker-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#FBF8FF" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1C1429" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="iconos/icono-192.png"><link rel="apple-touch-icon" href="iconos/icono-180.png">
@@ -10,8 +10,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="estilo.css">
 </head><body>
-<header id="brand"><span data-q="normal 44"></span>Batuta<button class="icon" data-aj aria-label="Ajustes" style="margin-left:auto"><i data-i="dial"></i></button></header>
-<nav id="nav" aria-label="Apartados"><div class="logo"><span data-q="normal 56"></span>Batuta</div><a href="#oido"><i data-i="ear"></i>Oído</a><a href="#canciones"><i data-i="song"></i>Canciones</a><a href="#tocar"><i data-i="guitar"></i>Tocar</a><a href="#afinador"><i data-i="fork"></i>Afinador</a><button class="icon aj" data-aj><i data-i="dial"></i>Ajustes</button></nav>
+<header id="brand"><span data-q="normal 54"></span>Batuta<button class="icon" data-aj aria-label="Ajustes" style="margin-left:auto"><i data-i="dial"></i></button></header>
+<nav id="nav" aria-label="Apartados"><div class="logo"><span data-q="normal 72"></span>Batuta</div><a href="#oido"><i data-i="ear"></i>Oído</a><a href="#canciones"><i data-i="song"></i>Canciones</a><a href="#tocar"><i data-i="guitar"></i>Tocar</a><a href="#afinador"><i data-i="fork"></i>Afinador</a><button class="icon aj" data-aj><i data-i="dial"></i>Ajustes</button></nav>
 <div id="app">
 <div id="s-canciones" hidden>
 <header id="src"><h1>Saca los acordes</h1>
@@ -24,7 +24,7 @@
 <div class="card" id="pane-notes" hidden><p class="soft" style="margin-bottom:10px">Toca las notas que oyes y te digo qué acorde es.</p><div id="keys"></div><div class="row" style="margin-top:14px"><button id="clearnotes">Borrar notas</button><strong id="found" class="fr" style="font-size:21px"></strong></div></div>
 <div class="card" id="bar" hidden><span data-q="escucha 104"></span><div><p id="est" class="fr" style="font-size:20px" role="status"></p><div class="bx"><i></i></div></div></div>
 </header>
-<section id="hero"><p id="title"></p><div><p id="now"></p><p id="next"></p></div><div id="shape"></div><p id="meta"></p><div class="row bt"><button class="go" id="leer"><i data-i="text"></i>Letra y acordes</button><button id="hear"><i data-i="sound"></i>Oír acorde</button><button id="fix"><i data-i="edit"></i>Corregir</button></div>
+<section id="hero"><p id="title"></p><div><p id="now"></p><p id="next"></p></div><div id="shape"></div><p id="meta"></p><div class="row bt"><button class="go" id="leer"><i data-i="text"></i>Letra y acordes</button><button id="hear"><i data-i="sound"></i>Oír acorde</button><button data-instr=""><i data-i="keys"></i>Instrumentos</button><button id="fix"><i data-i="edit"></i>Corregir</button></div>
 <div id="edit" class="card" hidden><div class="row"><select id="er" aria-label="Nota"></select><select id="eq" aria-label="Tipo"></select><button id="e1">Cambiar aquí</button><button id="eall">En toda la canción</button></div></div></section>
 <div class="lado"><details id="opts" class="card"><summary><i data-i="dial"></i>Cómo verlos<span id="osum"></span></summary><div class="in"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
 <label class="f"><span>Nombres</span><select id="nota"><option value="es">Do Re Mi</option><option value="en">C D E</option><option value="num">Grados (I IV V)</option></select></label>
@@ -34,7 +34,8 @@
 <label class="f" id="f-bpb"><span>Compás</span><select id="bpb"><option value="4">4 tiempos</option><option value="3">3 tiempos</option><option value="6">6 tiempos</option><option value="2">2 tiempos</option></select></label>
 <div class="f" id="f-shift"><span>Inicio de compás</span><button id="shift">Mover un tiempo</button></div>
 </div></details>
-<details id="pistas" class="card pan" hidden><summary><i data-i="dial"></i>Pistas<span id="psum"></span></summary><div id="pbody"></div></details>
+<details id="pistas" class="card pan" open hidden><summary><i data-i="mic"></i>Tocar encima<span id="psum"></span></summary><div id="pbody"></div></details>
+<details id="tutorial" class="card pan" open><summary><i data-i="play"></i>Tutorial en vídeo<span id="ysum"></span></summary><div id="ybody"></div></details>
 <details id="datos" class="card pan" hidden><summary><i data-i="text"></i>Ficha<span id="dsum"></span></summary><div id="dbody"></div></details></div>
 <main style="margin-top:26px"><div class="row" style="justify-content:space-between"><h2 id="gt"></h2><button id="copy"><i data-i="copy"></i>Copiar</button></div><div id="grid"></div><button class="wide" id="practice" style="margin-top:22px"><i data-i="ear"></i>Practicar esta canción</button>
 <div id="usedwrap" style="margin-top:30px"><h2>Acordes de la canción</h2><div id="used"></div></div></main>
@@ -54,7 +55,7 @@
 <script src="quiro.js"></script>
 <script src="dsp.js"></script>
 <script src="sonido.js"></script>
-<script src="posturas.js"></script><script src="partitura.js"></script><script src="canciones.js"></script><script src="repertorio.js"></script><script src="pistas.js"></script>
+<script src="posturas.js"></script><script src="partitura.js"></script><script src="canciones.js"></script><script src="repertorio.js"></script><script src="pistas.js"></script><script src="instrumentos.js"></script><script src="tutorial.js"></script>
 <script src="lector.js"></script>
 <script src="oido.js"></script>
 <script src="tocar.js"></script>
