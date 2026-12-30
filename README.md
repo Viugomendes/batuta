@@ -49,7 +49,7 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 
 - **44 lecciones** de grados, intervalos, acordes, progresiones, tonalidades y afinación.
 - **Racha, meta diaria y repaso espaciado** de lo que has fallado.
-- **Prueba de nivel**, para no empezar por lo que ya sabes, y práctica libre.
+- **Prueba de nivel**, para no empezar por lo que ya sabes, y práctica libre. Las dos están en el botón Más.
 
 <br>
 

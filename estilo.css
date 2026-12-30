@@ -249,3 +249,10 @@ body.ses:has(.paso.curso) #app{padding-bottom:calc(10px + var(--sb))}body:has(.p
 #brand [data-aj]{margin-left:0!important}#nav .gu{display:none}@media(min-width:900px){#nav .gu{display:flex;width:100%;justify-content:flex-start;gap:14px;padding:0 16px;margin-top:auto;font-size:17px;color:var(--soft)}#nav .gu+.aj{margin-top:0}#guia{padding:28px 36px}.gc.gt{min-height:0;margin-top:24px}.gp{bottom:-28px}}
 @media(max-width:350px){.gq .q{width:108px!important}.bocadillo{padding:12px 14px}}
 @media(max-height:600px){.gp{position:static}}
+
+/* Oído: racha y meta en una tira fina que se queda arriba, con lo menos usado detrás de «Más» */
+.tira{position:relative;display:flex;align-items:center;gap:18px;padding:0 2px;font:600 18px Fredoka,sans-serif;background:var(--bg)}.tira>span{display:flex;align-items:center;gap:6px}.tira small{font:600 14px Figtree,sans-serif;color:var(--soft)}.tira .fire{color:light-dark(#B86200,#FFC53D)}.tira .fire .ic{width:22px;height:22px}
+.tira>button{margin-left:auto;min-height:44px;padding:4px 10px;font-size:15px;border-color:transparent;background:none;box-shadow:none;gap:4px}.tira>button .ic{width:20px;height:20px}.tira>button[aria-expanded=true]{background:var(--suave)}
+#o-mas{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:5;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;font:16px/1.5 Figtree,sans-serif;box-shadow:0 12px 28px #0003}#o-mas .wk{margin:0}#o-mas p{margin:12px 0}
+@media(max-width:1079px){.hm{display:flex;flex-direction:column}.tira{order:-1;position:sticky;top:0;z-index:5;margin:0 -16px;padding:env(safe-area-inset-top,0px) 16px 0}#o-mas{left:16px;right:16px}}
+@media(min-width:1080px){.tira{flex-wrap:wrap}#o-mas{position:static;flex:1 0 100%;margin-top:8px;box-shadow:none}#o-mas .acts{grid-template-columns:1fr}}

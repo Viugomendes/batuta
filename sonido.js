@@ -44,6 +44,13 @@ const Sonido = (() => {
   // Nota suelta en un instante exacto, para el secuenciador de ejercicios
   function at(m, inst, when, dur, vol) { const a = ctx(), s = a.createBufferSource(), g = a.createGain(); s.buffer = note(m, inst); g.gain.setValueAtTime(vol, when); g.gain.setTargetAtTime(0, when+dur, .05); s.connect(g).connect(out); s.start(when); s.stop(when+dur+.4); live.push([s, g]); if (live.length > 90) live = live.slice(-60); }
   function click(when, strong) { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = strong ? 1650 : 1100; g.gain.setValueAtTime(strong ? .35 : .2, when); g.gain.exponentialRampToValueAtTime(.001, when+.045); o.connect(g).connect(out); o.start(when); o.stop(when+.06); live.push([o, g]); }
+  // Acierto: dos campanitas que suben. Fallo: dos golpes graves y suaves que bajan
+  function aviso(ok) {
+    const a = ctx(), t0 = a.currentTime+.02;
+    for (const [t, f, tipo, vol, dur] of ok ? [[0, 1047, 'sine', .22, .22], [.1, 1568, 'sine', .24, .42], [.1, 3136, 'sine', .05, .25]] : [[0, 208, 'triangle', .34, .17], [.15, 156, 'triangle', .36, .3]]) {
+      const o = a.createOscillator(), g = a.createGain(), at = t0+t; o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at+.008); g.gain.exponentialRampToValueAtTime(.0001, at+dur); o.connect(g).connect(out); o.start(at); o.stop(at+dur+.03); live.push([o, g]);
+    }
+  }
   function string(m, vol = .5) { const a = ctx(), s = a.createBufferSource(), g = a.createGain(); s.buffer = note(m, 'guitarra', true); g.gain.value = vol; s.connect(g).connect(out); live.push([s, g]); return s; }
   // Instrumentos en directo: grabaciones enteras que suenan al instante, con su propio volumen
   const VIVO = {}, PIEZAS = ['bombo','caja','aro','charles','abierto','tomagudo','tomgrave','crash','ride'], cual = k => k === 'bateria' ? PIEZAS.flatMap(p => [p+1, p+2]) : Object.keys(CENT[k]); let mesa, volumen = .8, voces = [], par = 0;
@@ -56,7 +63,7 @@ const Sonido = (() => {
   const musica = on => document.documentElement.classList.toggle('musica', on); // Quiro se queda quieto mientras escuchas
   async function mic() { const a = ctx(); let abierto = true; const suelta = () => { if (abierto) { abierto = false; micros--; viejo = true; } }; micros++; mode('play-and-record'); try { const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false } }); musica(true); return { ac:a, st, close() { musica(false); st.getTracks().forEach(t => t.stop()); mode('playback'); suelta(); } }; } catch (e) { mode('playback'); suelta(); throw e; } }
   const micError = e => e?.name === 'NotFoundError' ? 'No encuentro ningún micrófono.' : /claude/.test(location.hostname) ? 'El micrófono no está disponible aquí. En la app de Claude para móvil no funciona: abre esta página en Safari o Chrome y da permiso.' : 'No tengo permiso para usar el micrófono. Actívalo en los ajustes del navegador para esta página.';
-  return { vivo, golpe, volVivo, musica, at, click, ctx, play, stop, note, string, mic, micError };
+  return { vivo, golpe, volVivo, musica, at, click, aviso, ctx, play, stop, note, string, mic, micError };
 })();
 // Almacén en este dispositivo
 const Datos = { get(k, d) { try { return JSON.parse(localStorage.getItem('acordes.'+k)) ?? d; } catch { return d; } }, quiet:false, changed:null,
