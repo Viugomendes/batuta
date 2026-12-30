@@ -125,7 +125,7 @@ function home() {
   halt(); S = null; document.body.classList.remove('ses'); const cats = [...new Set(EX.filter(x => x.i === inst).map(x => x.c))], R = routine(inst);
   root.innerHTML = `<h1>Tocar</h1><div class="dos"><button data-in="piano" aria-pressed="${inst === 'piano'}">${Ico('keys')}Piano</button><button data-in="guitarra" aria-pressed="${inst === 'guitarra'}">${Ico('guitar')}Guitarra</button></div>
   <section class="scene" style="margin-bottom:26px">${ESCENA}<div><p class="eti">Rutina de hoy, 10 minutos</p><h1 style="margin-bottom:6px">Calienta conmigo</h1><p style="margin-bottom:14px;font-size:15px;line-height:1.35">${R.map(i => esc(byId[i].n)).join(', ')}</p><button class="go" data-rt="1">Empezar</button></div><div class="luna">${Quiro.svg('dirige', 136)}</div></section>
-  <h2>Instrumentos</h2><p class="soft">Para tocar libre. También se abren desde Canciones, encima de la música.</p><div class="insts">${Instrumentos.lista.map(([k, n]) => `<button data-instr="${k}">${Instrumentos.ico(k)}${n}</button>`).join('')}</div>
+  ${inst === 'guitarra' ? Curso.tarjeta() : ''}<h2>Instrumentos</h2><p class="soft">Para tocar libre. También se abren desde Canciones, encima de la música.</p><div class="insts">${Instrumentos.lista.map(([k, n]) => `<button data-instr="${k}">${Instrumentos.ico(k)}${n}</button>`).join('')}</div>
   ${cats.map(c => `<h2>${esc(c)}</h2><div class="ejs">${EX.filter(x => x.i === inst && x.c === c).map(x => { const b = best(x.id); return `<button data-ex="${x.id}"><b>${esc(x.n)}</b><em>${b ? b+' ppm' : ''}</em><small>${esc(x.g)}</small><span class="pr"><i style="width:${b ? Math.max(6, pct(x)) : 0}%"></i></span></button>`; }).join('')}</div>`).join('')}`;
 }
 root.addEventListener('click', e => { const b = e.target.closest('button'), d = b?.dataset; if (!d) return; if (d.in) { inst = d.in; Datos.set('tk.inst', inst); home(); } else if (d.ex) open(d.ex); else if (d.rt) { const r = routine(inst); open(r[0], { r, n:0 }); } else if (d.hm) { finish(); home(); scrollTo(0, 0); } });
@@ -217,5 +217,6 @@ function guitarV() {
     const n = i >= 0 ? S.ev[i] : null; for (const d of dots) { const c = d.firstChild, on = n && d.dataset.d === n.s+'-'+n.fr; c.setAttribute('r', on ? 13 : 9.5); c.setAttribute('stroke-width', on ? 4 : 1.5); } } };
 }
 addEventListener('keydown', e => { if (!S || root.hidden || /SELECT|INPUT|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); $('t-go').click(); } });
-return { show() { if (!S) home(); }, hide() { if (S) { finish(); S = null; } else halt(); root.innerHTML = ''; }, EX, build, defs, box };
+Curso.alSalir(home);
+return { show() { if (!Curso.entra() && !S) home(); }, hide() { Curso.cierra(); if (S) { finish(); S = null; } else halt(); root.innerHTML = ''; }, EX, build, defs, box };
 })();

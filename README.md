@@ -55,6 +55,7 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 
 - **31 ejercicios** de piano y guitarra, con metrónomo.
 - **Tablatura, mástil, teclado y partitura** que avanzan contigo.
+- **Curso de ritmos de guitarra**, con 37 ritmos: rasgueos, punteo con los dedos, bossa nova y flamenco. Cada uno se escucha, se palmea, se toca sin acordes y se toca con acordes. El micrófono te dice si te adelantas, te atrasas o te saltas un golpe, y también vale para el ritmo de tus canciones.
 
 <br>
 
@@ -97,6 +98,8 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
 | `partitura.js` | Partituras |
 | `oido.js`, `tocar.js`, `afinador.js` | Los otros tres apartados |
+| `curso.js`, `lecciones.js` | Curso de ritmos: la pantalla y los datos de cada lección |
+| `golpes.js` | Oye cuándo tocas y lo compara con el ritmo |
 | `tono.js` | Oye una cuerda y dice cuánto le falta: quita el ruido de fondo, busca el periodo y sigue la nota |
 | `quiro.js` | Mascota en pixel art e iconos |
 | `nube.js`, `config.js` | Copia de seguridad y sincronización opcional |
@@ -111,7 +114,7 @@ python -m http.server 8000
 
 Y abre http://localhost:8000
 
-Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`.
+Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`.
 
 <details>
 <summary><b>Activar las cuentas (opcional)</b></summary>
@@ -149,6 +152,8 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 - El pulso puede salir mal, por ejemplo en ritmos con swing o en canciones rápidas.
 - La app no lee otras webs: la persona copia, captura o comparte lo que quiere guardar.
 - La primera vez, analizar una canción descarga unos 17 MB, y separar pistas, otros 40 MB. En móviles modestos puede faltar memoria.
+- El curso de ritmos corrige cuándo tocas, no la dirección del rasgueo ni el acorde.
+- El curso no lo ha revisado un profesor. En flamenco, los compases y los acentos están contrastados con varias fuentes, pero los rasgueos están simplificados y el reparto de los acordes por tiempos es orientativo.
 - El micrófono y la instalación dependen del navegador.
 
 ## Créditos
@@ -158,6 +163,7 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 - Partituras: alphaTab (MPL-2.0) y la tipografía Bravura (OFL).
 - Posturas: derivadas en parte de [chords-db](https://github.com/tombatossals/chords-db) (MIT, © 2016 David Rubert).
 - Sonidos: Salamander Grand Piano, de Alexander Holm, y tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), modificados. Batería: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0). Detalles en `sonidos/CREDITOS.txt`.
+- Ritmos: patrones comunes de cada estilo o propios, sin transcribir canciones ni métodos. Consultado para flamenco: [Cante y toque](https://canteytoque.es/compexp.htm), [Studio Flamenco](https://www.studioflamenco.com/tangos-flamencos), [Flamenco Inside](https://flamencoinside.com/rumba-flamenca-guitar/) y [R. Moore, UCSD](https://pages.ucsd.edu/~moore/solbul.pdf). Para bossa nova: [Guitar Social Club](https://guitarsocialclub.com/en/bossa-nova-guitar-rhythm/), [Fachords](https://www.fachords.com/bossa-nova-guitar-chords/) y [Wikipedia](https://en.wikipedia.org/wiki/Bossa_nova).
 - PDF.js (Apache-2.0), Chromaprint de @unimusic (MIT), cliente de Supabase (MIT).
 - Tipografías Fredoka y Figtree (OFL).
 

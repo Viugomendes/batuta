@@ -17,14 +17,14 @@ function pinta() {
   const s = C.song(), p = de(s), mio = propio(s), paso = s.bpb === 6 ? 1 : 2, L = POR[s.bpb];
   $('ri-c').innerHTML = [...p].map((c, i) => `<button data-p="${i}" class="${i%paso ? '' : 'pu'}" aria-label="${i%paso ? 'Y' : 'Tiempo '+(i/paso+1)}: ${nom[c]}. Cambiar">${flecha(c)}<small>${i%paso ? 'y' : i/paso+1}</small></button>`).join('');
   $('ri-n').className = 'soft nota'+(mio ? '' : ' sug'); $('ri-n').innerHTML = mio ? 'Este ritmo lo has elegido tú.' : '<b>Sugerencia de Batuta.</b> No es el ritmo original de la canción: lo propongo por el compás y la velocidad. Si sabes el de verdad, elígelo abajo o toca una flecha para cambiarla.';
-  $('ri-s').hidden = !mio; $('ri-l').innerHTML = L.map(([x, t]) => `<button data-r="${x}" aria-pressed="${x === p}">${mini(x)}${t}</button>`).join('');
+  $('ri-s').hidden = !mio; $('ri-p').hidden = !C.seq()?.some(Boolean); $('ri-l').innerHTML = L.map(([x, t]) => `<button data-r="${x}" aria-pressed="${x === p}">${mini(x)}${t}</button>`).join('');
   $('ri-b').textContent = s.bpm || '–'; $('ri-e').textContent = !s.bpm ? 'No sé la velocidad de esta canción. Lo oirás a 90.' : s.info?.est ? 'Velocidad estimada por ordenador. Corrígela si no cuadra.' : ''; for (const b of $('p-ritmo').querySelectorAll('[data-b]')) b.disabled = !s.lines; $('ri-o').innerHTML = Ico(id ? 'pause' : 'play')+(id ? 'Parar' : 'Escuchar el ritmo'); Lector.titulo();
 }
 $('p-ritmo').addEventListener('click', e => { const d = e.target.closest('button')?.dataset, s = C.song(); if (!d) return;
   if (d.p != null) { const o = 'Ddux-', p = [...de(s)]; p[d.p] = o[(o.indexOf(p[d.p])+1)%5]; guarda(p.join('')); $('ri-c').querySelector(`[data-p="${d.p}"]`)?.focus(); } else if (d.r) guarda(d.r === sugiere(s) ? null : d.r);
   else if (d.b) { s.bpm = Math.max(40, Math.min(240, Math.round(s.bpm || 90) + +d.b)); if (s.info) delete s.info.est; C.save(); pinta(); } });
 $('ri-s').onclick = () => guarda(null); $('ri-o').onclick = () => id ? para() : suena();
-$('p-ritmo').addEventListener('close', para);
+$('p-ritmo').addEventListener('close', para); $('ri-p').onclick = () => { Panel.cierra(); Curso.practica(C.song()); };
 
 /* ---------- Oírlo, con los acordes de la canción ---------- */
 function suena() {
