@@ -27,8 +27,8 @@ root.addEventListener('click', e => { const d = e.target.closest('button')?.data
 
 /* ---------- Una canción convertida en lección ---------- */
 function deCancion(s) {
-  s = Object.assign({ tr:0, capo:0, bpb:4, shift:0 }, s); const N = ingles() ? ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'] : ['Do','Do#','Re','Mib','Mi','Fa','Fa#','Sol','Lab','La','Sib','Si'], cej = s.capo || 0;
-  const ac = c => { const r = mod(c.r+s.tr, 12); return { n:N[r]+(c.l ?? c.q ?? ''), f:C.guitar(mod(r-cej, 12), Q[c.q] ? c.q : '', s).f, cej }; }, run = []; const mete = (a, n) => { const u = run.at(-1); if (u && u[0].n === a.n) u[1] += n; else run.push([a, n]); };
+  s = Object.assign({ tr:0, capo:0, bpb:4, shift:0 }, s); const cej = s.capo || 0;
+  const ac = c => { const r = mod(c.r+s.tr, 12); return { n:C.raiz(r, c.q, s.tr, s)+(c.l ?? c.q ?? ''), f:C.guitar(mod(r-cej, 12), Q[c.q] ? c.q : '', s).f, cej }; }, run = []; const mete = (a, n) => { const u = run.at(-1); if (u && u[0].n === a.n) u[1] += n; else run.push([a, n]); };
   if (s.lines) for (const t of s.lines.flat()) { if (!t.c) continue; const a = ac(t.c); if (run.at(-1)?.[0].n !== a.n) run.push([a, s.bpb]); }
   else { const q = s.chords.slice(s.shift%s.bpb), n = Math.max(s.bpb, q.length-q.length%s.bpb); let u = q.find(Boolean); for (let i = 0; i < n; i++) { u = q[i] || u; mete(ac(u), 1); } }
   return { id:'s:'+s.id, n:s.title || 'Tu canción', cancion:1, c:s.bpb, s:s.bpb === 6 ? 1 : 2, p:Ritmo.de(s), ac:run, bpm:Math.round(s.bpm || 80), max:Math.round(s.bpm || 80), fu:s.bpb === 6 ? [0,3] : null,
