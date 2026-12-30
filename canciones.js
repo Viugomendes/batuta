@@ -29,15 +29,14 @@ const esCh = l => l.some(t => t.c) && l.every(t => t.c || /^[\s|]*$/.test(t.t));
 const hue = c => c ? mod(c.r*7)*30 + 8 : 0;
 
 /* ---------- Posturas ---------- */
-const OPEN = { '0':'x32010','2':'xx0232','4':'022100','7':'320003','9':'x02220','9m':'x02210','2m':'xx0231','4m':'022000','07':'x32310','27':'xx0212','47':'020100','77':'320001','97':'x02020','117':'x21202','0maj7':'x32000','2maj7':'xx0222','5maj7':'xx3210','7maj7':'320002','9maj7':'x02120','9m7':'x02010','2m7':'xx0211','4m7':'020000','2sus4':'xx0233','4sus4':'022200','9sus4':'x02230','7sus4':'330013','2sus2':'xx0230','9sus2':'x02200','0add9':'x32030','96':'x02222','26':'xx0202','46':'022120','06':'x32210' };
-const EF = {'':'022100',m:'022000','7':'020100',maj7:'0x110x',m7:'020000',sus4:'022200'}, AF = {'':'x02220',m:'x02210','7':'x02020',maj7:'x02120',m7:'x02010',sus4:'x02230',sus2:'x02200',dim:'x0121x',aug:'x03221',m7b5:'x0101x',dim7:'x01212','6':'x02222',m6:'x02212','5':'x022xx'};
-const FALL = {add9:'','9':'7'};
-function guitar(r, q) {
-  const v = POSTURAS[r+q]; if (v) { const f = [...v].map(x => x === 'x' ? -1 : parseInt(x, 16)); return { f, open:f.includes(0) && Math.max(...f) < 5 }; }
-  const o = OPEN[r+q]; if (o) return { f:[...o].map(x => x === 'x' ? -1 : +x), open:true };
-  if (!AF[q]) return guitar(r, FALL[q] ?? '');
-  const e = EF[q] ? mod(r-4) || 12 : 99, a = mod(r-9) || 12, [p, s] = e <= a ? [e, EF[q]] : [a, AF[q]];
-  return { f:[...s].map(x => x === 'x' ? -1 : +x+p), barre:p };
+const FALTA = {add9:'','9':'7','11':'7','13':'7'}, forma0 = (r, q) => Formas.lista(r, q)[0] || forma0(r, FALTA[q] ?? '');
+const eleg = (r, q, s) => { const id = s?.formas?.[r+'|'+q] ?? opt.formas?.[r+'|'+q]; return id && Formas.busca(r, q, id); }; // la elegida en esta canción, o la de todas
+function guitar(r, q, s = song) { const x = eleg(r, q, s) || forma0(r, q); return { ...x, open:x.f.includes(0) && Math.max(...x.f) < 5 }; } // s null: sin canción
+const enMano = c => { c = simp(c); const r = mod(c.r+song.tr-song.capo), q = Q[c.q] ? c.q : ''; return { r, q, n:name(c), L:Formas.lista(r, q), id:guitar(r, q).id, mano:song.capo ? name({ ...c, b:null }, song.tr-song.capo) : '' }; };
+const pinza = (o, k, id, si) => { const F = { ...o.formas }; if (id === si) delete F[k]; else F[k] = id; if (Object.keys(F).length) o.formas = F; else delete o.formas; };
+function ponForma(c, id, siempre) { // en esta canción, o como forma habitual de ese acorde
+  const { r, q } = enMano(c), k = r+'|'+q; if (siempre) { pinza(opt, k, id, forma0(r, q).id); ls.set('opt', opt); }
+  pinza(song, k, id, guitar(r, q, null).id); save(); usados(); lector('tira');
 }
 const uk = {};
 function uke(r, q) { // busca la postura más cómoda
@@ -47,14 +46,15 @@ function uke(r, q) { // busca la postura más cómoda
       const on = f.filter(x => x > 0), span = on.length ? Math.max(...on)-Math.min(...on) : 0, v = f.reduce((s, x) => s+(x < 0 ? 5 : x), 0) + on.length*.6 + (span > 2 ? 4 : 0) + Math.max(...f)*.6; if (!best || v < best.v) best = { f, v }; } }
   return uk[r+q] = best || uke(r, /^m(?!aj)/.test(q) ? 'm' : '');
 }
-function fretSVG({ f }, label) {
+function fretSVG({ f, d }, label) { // d: dedos, si se quieren ver
   const n = f.length, W = 120, x0 = 24, gx = 84/(n-1), on = f.filter(x => x > 0), top = Math.max(0,...on) <= 4 ? 1 : Math.min(...on), y0 = 22, gy = 21; let s = '';
   for (let i = 0; i < n; i++) s += `<path d="M${x0+i*gx} ${y0}V${y0+gy*4}" stroke="currentColor" stroke-width="1.3"/>`;
   for (let i = 0; i <= 4; i++) s += `<path d="M${x0} ${y0+i*gy}H${x0+84}" stroke="currentColor" stroke-width="${i === 0 && top === 1 ? 5 : 1.3}"/>`;
   if (top > 1) s += `<text x="${x0-9}" y="${y0+15}" font-size="14" font-weight="800" text-anchor="end" fill="currentColor">${top}</text>`;
   const bar = Math.min(...on), k = f.indexOf(bar), e = f.lastIndexOf(bar), full = f.slice(k).every(x => x !== 0) && e-k >= n-3 && on.length > 3;
-  if (full) s += `<rect x="${x0+k*gx-6}" y="${y0+(bar-top+.5)*gy-6}" width="${(e-k)*gx+12}" height="12" rx="6" fill="var(--pt,#7440BD)"/>`;
-  f.forEach((v, i) => { const x = x0+i*gx; if (v < 0) s += `<path d="M${x-4} 7l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.8"/>`; else if (v === 0) s += `<circle cx="${x}" cy="11" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>`; else s += `<circle cx="${x}" cy="${y0+(v-top+.5)*gy}" r="7.5" fill="var(--pt,#7440BD)"/>`; });
+  if (d) { for (const a of [1,2,3,4]) { const i = d.indexOf(a), j = d.lastIndexOf(a); if (j > i) s += `<rect x="${x0+i*gx-7.5}" y="${y0+(f[i]-top+.5)*gy-6}" width="${(j-i)*gx+15}" height="12" rx="6" fill="var(--pt,#7440BD)"/>`; } }
+  else if (full) s += `<rect x="${x0+k*gx-6}" y="${y0+(bar-top+.5)*gy-6}" width="${(e-k)*gx+12}" height="12" rx="6" fill="var(--pt,#7440BD)"/>`;
+  f.forEach((v, i) => { const x = x0+i*gx; if (v < 0) s += `<path d="M${x-4} 7l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.8"/>`; else if (v === 0) s += `<circle cx="${x}" cy="11" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>`; else s += `<circle cx="${x}" cy="${y0+(v-top+.5)*gy}" r="${d ? 8.5 : 7.5}" fill="var(--pt,#7440BD)"/>`+(d?.[i] ? `<text x="${x}" y="${y0+(v-top+.5)*gy+4}" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--card,#fff)">${d[i]}</text>` : ''); });
   return `<svg viewBox="0 0 ${W} 112" role="img" aria-label="${esc(label)}">${s}</svg>`;
 }
 const WH = [0,2,4,5,7,9,11];
@@ -63,11 +63,11 @@ function pianoSVG(lit, root, label, click, from = 0, n = 24) {
     if (WH.includes(m%12)) w += `<rect${d} x="${i++*20+1}" y="1" width="20" height="88" rx="2" fill="${fill || '#fff'}" stroke="#2B1A45"/>`; else b += `<rect${d} x="${i*20-5}" y="1" width="12" height="54" rx="2" fill="${fill || '#2B1A45'}" stroke="#2B1A45"/>`; }
   return `<svg viewBox="0 0 ${n/12*140+2} 90" role="img" aria-label="${esc(label)}">${w}${b}</svg>`;
 }
-function shape(c) { // dibujo + nota al pie
+function shape(c, dedos) { // dibujo + nota al pie
   c = simp(c); if (!c || opt.view === 'n') return ['', '']; const r = mod(c.r+song.tr), q = Q[c.q] ? c.q : '', lab = name(c);
   if (opt.view === 'p') { const v = new Set(Q[q][0].map(i => r+i).filter(x => x < 24)); return [pianoSVG(v, r, lab), Q[q][0].map(i => note(r+i)).join(' · ')]; }
   if (opt.view === 'u') return [fretSVG(uke(r, q), lab), ''];
-  const g = guitar(mod(r-song.capo), q); return [fretSVG(g, lab), song.capo ? `Postura de ${name({ ...c, b:null }, song.tr-song.capo)} con cejilla ${song.capo}` : ''];
+  const g = guitar(mod(r-song.capo), q); return [fretSVG(dedos ? g : { f:g.f }, lab), song.capo ? `Postura de ${name({ ...c, b:null }, song.tr-song.capo)} con cejilla ${song.capo}` : ''];
 }
 
 /* ---------- Pintar ---------- */
@@ -92,8 +92,11 @@ const texto = () => song.lines.map(l => { let d = 0; return l.map(t => { if (t.c
 const lector = f => typeof Lector === 'object' && Lector[f]();
 function draw() {
   const L = seq(); if (cur >= L.length) cur = 0; for (const i of ['view','nota','simple']) $(i).value = opt[i]; $('bpb').value = song.bpb; $('f-shift').hidden = $('loop').hidden = !!song.lines;
-  const uniq = new Map(); L.forEach((c, i) => c && !uniq.has(name(c)) && uniq.set(name(c), i)); $('used').className = opt.view === 'n' ? 'nn' : opt.view === 'p' ? 'pp' : '';
-  $('used').innerHTML = [...uniq].map(([n, i]) => `<button data-i="${i}">${esc(n)}${shape(L[i])[0]}</button>`).join(''); hero(); lector('pinta'); list();
+  usados(); hero(); lector('pinta'); list();
+}
+function usados() { // los acordes de la canción, con su dibujo
+  const L = seq(), uniq = new Map(); L.forEach((c, i) => c && !uniq.has(name(c)) && uniq.set(name(c), i)); $('used').className = opt.view === 'n' ? 'nn' : opt.view === 'p' ? 'pp' : '';
+  $('used').innerHTML = [...uniq].map(([n, i]) => `<button data-i="${i}">${esc(n)}${shape(L[i])[0]}</button>`).join(''); $('used-n').hidden = opt.view !== 'g' || !uniq.size;
 }
 const save = () => { if (song.id === 'demo') return; const a = ls.get('songs', []).filter(s => s.id !== song.id); song.mod = Date.now(); a.unshift(song); for (const s of a.splice(1000)) idb('readwrite', t => t.delete(s.id)).catch(() => {}); if (!ls.set('songs', a)) say('No queda espacio en este navegador: esta canción no se ha guardado. Borra alguna.'); };
 const listas = () => ls.get('listas', []).filter(l => l && typeof l.id === 'string' && Array.isArray(l.ids)), guardaL = L => ls.set('listas', L);
@@ -115,7 +118,7 @@ const say = Aviso, estado = t => { $('est').textContent = t; };
 /* ---------- Reproducción ---------- */
 const au = $('au');
 const ctx = Sonido.ctx;
-const voz = c => guitar(mod(c.r+song.tr), Q[c.q] ? c.q : '').f.map((f, i) => f < 0 ? -1 : [40,45,50,55,59,64][i]+f).filter(m => m > 0);
+const voz = c => guitar(mod(c.r+song.tr-song.capo), Q[c.q] ? c.q : '').f.map((f, i) => f < 0 ? -1 : [40,45,50,55,59,64][i]+song.capo+f).filter(m => m > 0);
 function strum(c) { if (c) Sonido.play([[0, voz(c), 2]], 'guitarra'); }
 let orig = null; const alAbrir = [];
 function pon(b) { const t = au.currentTime, on = !au.paused, r = au.playbackRate; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b || orig); au.src = url; au.onloadedmetadata = () => { au.onloadedmetadata = null; au.currentTime = t; au.playbackRate = r; if (on) au.play().catch(() => {}); }; } // cambia el sonido sin perder el sitio
@@ -139,13 +142,13 @@ $('seek').oninput = e => { if (url) { setLoop(null); au.currentTime = e.target.v
 $('rate').onchange = () => { au.playbackRate = +$('rate').value; };
 $('loop').onclick = () => { if (loop) return setLoop(null); const n = song.bpb, a = Math.max(0, cur - mod(cur-song.shift, n)), z = a+4*n; setLoop([song.beats[a], song.beats[z] ?? song.dur-.05]); say('Repitiendo 4 compases desde aquí.'); };
 function jump(i, sound) { cur = i; if (url && !song.lines) { setLoop(null); au.currentTime = song.beats[i]+.01; } if (sound && au.paused) strum(seq()[i]); }
-$('used').onclick = e => { const b = e.target.closest('[data-i]'); if (b) strum(seq()[+b.dataset.i]); };
+$('used').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const c = seq()[+b.dataset.i]; opt.view === 'g' ? Mastil.formas(c, true) : strum(c); };
 
 /* ---------- Opciones y correcciones ---------- */
 for (const i of ['view','nota','simple']) $(i).onchange = e => { opt[i] = e.target.value; ls.set('opt', opt); fillEdit(); draw(); };
 $('bpb').onchange = e => { song.bpb = +e.target.value; song.shift %= song.bpb; delete song.ritmo; save(); draw(); Ritmo.pinta(); };
 $('shift').onclick = () => { song.shift = (song.shift+1)%song.bpb; save(); draw(); };
-function facil() { let best; const L = [...new Map(seq().filter(Boolean).map(c => [name(c), simp(c)])).values()]; for (let k = 0; k < 8; k++) { const v = L.filter(c => !guitar(mod(c.r+song.tr-k), c.q).open).length + k*.05; if (!best || v < best.v) best = { v, k }; } song.capo = best.k; save(); draw(); say(best.k ? `Con la cejilla en el traste ${best.k} te salen las posturas más fáciles.` : 'Sin cejilla ya es como más fácil sale.'); }
+function facil() { let best; const L = [...new Map(seq().filter(Boolean).map(c => [name(c), simp(c)])).values()]; for (let k = 0; k < 8; k++) { const v = L.filter(c => !guitar(mod(c.r+song.tr-k), Q[c.q] ? c.q : '').open).length + k*.05; if (!best || v < best.v) best = { v, k }; } song.capo = best.k; save(); draw(); say(best.k ? `Con la cejilla en el traste ${best.k} te salen las posturas más fáciles.` : 'Sin cejilla ya es como más fácil sale.'); }
 function fillEdit() { const v = $('er').value; $('er').innerHTML = ES.map((_, i) => `<option value="${i}">${esc(opt.nota === 'num' ? ES[i] : note(i))}</option>`).join(''); $('er').value = v || 0; }
 $('eq').innerHTML = Object.keys(QN).map(q => `<option value="${q}">${QN[q]}</option>`).join('');
 function corrige(i) { if (i != null) cur = i; const c = seq()[cur]; fillEdit(); if (c) { $('er').value = mod(c.r+song.tr); $('eq').value = Q[c.q] ? c.q : ''; } $('t-corrige').textContent = c ? `Cambiar ${name(c)} por` : 'Poner un acorde aquí'; Panel.abre('p-corrige'); }
@@ -272,7 +275,7 @@ function wav(x) { const b = new DataView(new ArrayBuffer(44+x.length*2)), w = (o
 open({ id:'demo', title:'Canción de ejemplo', chords:demo, beats:demo.map((_, i) => +(i*60/92).toFixed(3)), bpm:92, dur:demo.length*60/92+1.5, key:{ r:7, minor:false } }, null, false);
 const ejemplo = { ...song }; $('ejemplo').onclick = () => { open(ejemplo); setAudio(wav(synth(demo, 92))); };
 setTimeout(() => { if (song.id === 'demo') setAudio(wav(synth(demo, 92))); }, 100);
-window.Canciones = { open, ver, vista, cifra, cuenta, tono, guardaEn, enLista, guardaL, cola(id) { cola = id; }, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, acorde: () => suena(seq()[cur]), acordes: () => [...new Map(seq().map(suena).filter(Boolean).map(a => [a.n, a])).values()], fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle, vuelve, compases, corrige, facil, jump, cur: () => cur, seq, voces() { const v = [...new Map(seq().filter(Boolean).map(c => [name(c), voz(c)])).values()].slice(0, 4); return v.length ? v : [voz({ r:7-song.tr, q:'' })]; }, seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
+window.Canciones = { open, ver, vista, cifra, cuenta, tono, guardaEn, enLista, guardaL, cola(id) { cola = id; }, carga:take, alAbrir, idb, pon, parse, original: () => orig, listas, siguiente() { const l = listas().find(x => x.id === cola), v = l ? enLista(l) : [], i = v.findIndex(s => s.id === song.id); return i < 0 ? null : v[i+1] || null; }, abre, song: () => song, lista: list, opt, name: c => name(c), shape, strum, save, draw, acorde: () => suena(seq()[cur]), enMano, ponForma, acordes: () => [...new Map(seq().map(suena).filter(Boolean).map(a => [a.n, a])).values()], fret: fretSVG, guitar, piano: pianoSVG, hasAudio: () => !!url, playing: () => !au.paused, time: () => au.currentTime, toggle, vuelve, compases, corrige, facil, jump, cur: () => cur, seq, voces() { const v = [...new Map(seq().filter(Boolean).map(c => [name(c), voz(c)])).values()].slice(0, 4); return v.length ? v : [voz({ r:7-song.tr, q:'' })]; }, seek(t) { if (url) { setLoop(null); au.currentTime = t; } },
   key: () => note(song.key.r+song.tr)+(song.key.minor ? ' menor' : ' mayor'), shift(k, d) { const v = song[k]+d; song[k] = k === 'tr' ? (v > 11 || v < -11 ? 0 : v) : Math.max(0, Math.min(9, v)); save(); }, stop() { pide++; mic?.stop(true); stop(); } };
 $('practice').onclick = () => { Panel.cierra(); if (!song.key || !seq().filter(Boolean).length) return say('Esta canción no tiene acordes para practicar.'); Oido.cancion({ title: song.title, key: { r: mod(song.key.r+song.tr), minor: song.key.minor }, chords: seq().filter(Boolean).map(c => ({ r: mod(c.r+song.tr), q: Q[c.q] ? SIMPLE[c.q] ?? c.q : '' })) }); };
 }

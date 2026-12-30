@@ -41,17 +41,20 @@ let modo = null, vuelo = null; // modo: letra o compases, si hay audio; vuelo: a
 const conAudio = () => !C.song().lines, enLetra = () => !conAudio() || modo === 'letra';
 function draw() {
   const s = C.song(), aud = conAudio(), sig = C.siguiente(), hay = C.seq().some(Boolean); if (aud) modo ||= s.letra ? 'letra' : 'compases'; all = []; L = !enLetra() ? [] : aud ? audioLines(s) : sheetLines(s.lines); const keep = box.scrollTop, it = (id, ic, n, x = '') => `<button id="${id}" ${x}>${ic}<span>${n}</span></button>`;
-  const uniq = prefs.tira && enLetra() && C.opt.view !== 'n' ? [...new Map(all.map(x => [C.name(x.c), x.c]))] : [];
   box.innerHTML = `<div class="lt">${btnI('l-x', 'atras', 'Volver a tus canciones')}${s.id === 'demo' ? '<h2 id="l-ti"></h2>' : '<h2><button id="l-ti" data-ficha title="Cambiar título, artista y otros datos"></button></h2>'}</div><div class="lb"><div id="l-to"></div>
     ${aud ? `<div class="lm" role="group" aria-label="Qué ver"><button data-mo="compases" aria-pressed="${modo === 'compases'}">Compases</button><button data-mo="letra" aria-pressed="${modo === 'letra'}">${s.letra ? 'Letra' : 'Añadir letra'}</button></div>` : ''}
-    ${uniq.length ? `<div class="ld">${uniq.map(([n, c]) => `<button data-u="${all.findIndex(x => x.c === c)}">${esc(n)}${C.shape(c)[0]}</button>`).join('')}</div>` : ''}
+    <div class="ld" id="l-ld" hidden></div>
     ${enLetra() ? `<div class="letra" style="--fz:${prefs.fz}">${L.map((l, i) => l.bl ? '<div class="bl"></div>' : l.se ? `<div class="se">${esc(l.se)}</div>` : l.ta ? `<div class="ta">${esc(l.ta)}</div>` : `<div class="li${l.so ? ' so' : ''}" data-l="${i}">${l.h}</div>`).join('')}</div>` : `<div id="grid">${C.compases()}</div>`}
     ${s.docs?.length ? '<div id="l-docs"></div>' : ''}${sig ? `<button class="wide" id="l-sg" style="margin:26px 0">Siguiente: ${esc(sig.title)}</button>` : ''}</div>
     <div class="lr" id="l-r" role="toolbar" aria-orientation="vertical" aria-label="Herramientas"><button class="go" id="l-p"></button><div class="lh">${hay ? it('l-tn', Ico('fork'), 'Tono', 'data-v="tono"')+it('l-ac', DIA, 'Acordes', 'data-panel="p-ver"') : ''}${it('l-tx', AA, 'Letra', 'data-v="texto"')}${hay ? it('l-ri', FLE, 'Ritmo') : ''}${it('l-in', Ico('keys'), 'Instrum.', 'aria-label="Instrumentos" data-instr="" title="Teclado, guitarra y batería"')}${it('l-vi', Ico('video'), 'Vídeo', 'data-panel="p-video" title="Tutorial en vídeo"')}${aud ? it('l-pi', Ico('stack'), 'Pistas', 'data-panel="p-tocar" title="Quitar la voz o un instrumento"') : ''}${it('l-ma', Ico('more'), 'Más')}</div><button id="l-oc"></button></div><div id="l-vu"></div><div id="l-pop"></div>`;
-  titulo(); pliega(); vuela(); if (s.docs?.length) Repertorio.verDocs($('l-docs'), s); box.scrollTop = keep; cur = chord = -1; face(); if (aud) sync(true); loop(); $('vel').value = s.vel || prefs.vel;
+  titulo(); tira(); pliega(); vuela(); if (s.docs?.length) Repertorio.verDocs($('l-docs'), s); box.scrollTop = keep; cur = chord = -1; face(); if (aud) sync(true); loop(); $('vel').value = s.vel || prefs.vel;
   if (sig) $('l-sg').onclick = async () => { run = 0; await C.abre(sig.id); }; $('l-x').onclick = () => $('volver').click(); if ($('l-ri')) $('l-ri').onclick = Ritmo.abre; $('l-ma').onclick = otros;
   $('l-oc').onclick = () => { prefs.plegada = !prefs.plegada; Datos.set('lector', prefs); vuelo = null; vuela(); pliega(); };
   $('l-p').onclick = () => { if (aud) C.toggle(); else { run = !run; last = performance.now(); face(); loop(); } };
+}
+function tira() { // dibujos encima de la letra
+  const e = $('l-ld'); if (!e) return; const U = prefs.tira && enLetra() && C.opt.view !== 'n' ? [...new Map(all.map(x => [C.name(x.c), x.c]))] : []; e.hidden = !U.length;
+  e.innerHTML = U.map(([n, c]) => `<button data-u="${all.findIndex(x => x.c === c)}">${esc(n)}${C.shape(c)[0]}</button>`).join('');
 }
 function pliega() { const o = !!prefs.plegada; box.classList.toggle('plegada', o); $('l-oc').innerHTML = Ico(o ? 'atras' : 'next')+(o ? '' : '<span>Ocultar</span>'); $('l-oc').setAttribute('aria-label', o ? 'Mostrar las herramientas' : 'Ocultar las herramientas'); $('l-oc').setAttribute('aria-expanded', !o); }
 function vuela() { // ajustes que se cambian viendo la canción
@@ -72,13 +75,20 @@ function barra() { // la de abajo solo sale mientras avanza o suena
   const on = !box.hidden && !!$('l-r') && (conAudio() ? C.hasAudio() && (C.playing() || C.time() > 0) : !!run), p = $('play'); if (p.hidden !== on) return; p.hidden = !on; $('pvel').hidden = conAudio(); for (const i of ['seek','time','loop','rate']) $(i).hidden = !conAudio(); document.body.classList.toggle('conplay', on);
 }
 const face = () => { const b = $('l-p'); if (b) { const on = conAudio() ? C.playing() : run; b.innerHTML = Ico(on ? 'pause' : 'play')+`<span>${on ? 'Pausa' : conAudio() ? 'Tocar' : 'Avanzar'}</span>`; b.setAttribute('aria-label', on ? 'Pausa' : conAudio() ? 'Tocar' : 'Avanzar la letra sola'); b.dataset.on = on ? 1 : ''; } barra(); };
-box.addEventListener('click', e => { const b = e.target.closest('button'), d = b?.dataset; if (e.target.closest('.pop,.vu') && !b) return; if ($('l-pop')) $('l-pop').innerHTML = ''; if (vuelo && !e.target.closest('.vu,[data-v]')) { vuelo = null; vuela(); } if (!d) return;
+box.addEventListener('click', e => { const b = e.target.closest('button'), d = b?.dataset; if (e.target.closest('.pop,.vu') && !b) return; if (d?.fo) return otra(+d.fo); if ($('l-pop')) $('l-pop').innerHTML = ''; if (vuelo && !e.target.closest('.vu,[data-v]')) { vuelo = null; vuela(); } if (!d) return;
   if (d.z) { prefs.fz = Math.max(12, Math.min(34, prefs.fz+ +d.z)); Datos.set('lector', prefs); box.querySelector('.letra')?.style.setProperty('--fz', prefs.fz); vuela(); }
   else if (d.v) { vuelo = vuelo === d.v ? null : d.v; vuela(); } else if (d.mo) { if (d.mo === 'letra' && !C.song().letra) return edit(); modo = d.mo; draw(); }
   else if (d.tr) C.shift('tr', +d.tr), C.draw(); else if (d.cp) C.shift('capo', +d.cp), C.draw(); else if (d.c || d.u) pop(all[d.c ?? d.u], +(d.c ?? d.u));
   else if (d.i) { const i = +d.i, on = C.playing(); C.jump(i); sync(); if (!on) pop({ c:C.seq()[i] }, i); } });
-function pop(x, k) { if (x.t != null && C.playing()) return C.seek(x.t); const s = C.song(), i = x.t == null ? k : Math.max(0, s.beats.findLastIndex(b => b <= x.t+.03)); if (!conAudio() && x.c) C.jump(i); const [svg, cap] = x.c ? C.shape(x.c) : ['', '']; C.strum(x.c);
-  $('l-pop').innerHTML = `<div class="pop">${esc(C.name(x.c))}${svg}${cap ? `<p>${esc(cap)}</p>` : ''}<div>${conAudio() && C.hasAudio() ? '<button id="l-j">Desde aquí</button>' : ''}<button id="l-co">Corregir</button></div></div>`; $('l-co').onclick = () => C.corrige(i); if ($('l-j')) $('l-j').onclick = () => { C.seek(x.t ?? s.beats[i]+.01); if (!C.playing()) C.toggle(); }; }
+let vista = null; // acorde del recuadro abierto
+function dibuja() { // el dibujo del recuadro, y en guitarra las flechas para probar otra forma
+  const c = vista, [svg, cap] = c ? C.shape(c, true) : ['', '']; let h = svg+(cap ? `<p>${esc(cap)}</p>` : '');
+  if (c && C.opt.view === 'g') { const m = C.enMano(c), i = m.L.findIndex(x => x.id === m.id); if (m.L.length > 1 && i >= 0) h += `<p class="soft">${esc(Mastil.pie(m.r, m.L[i]))}</p><div class="fo"><button data-fo="-1" aria-label="Forma anterior">${Ico('atras')}</button><button id="l-fo" aria-label="Ver todas las formas. Forma ${i+1} de ${m.L.length}">Forma ${i+1} de ${m.L.length}</button><button data-fo="1" aria-label="Forma siguiente">${Ico('next')}</button></div>`; }
+  $('l-di').innerHTML = h; if ($('l-fo')) $('l-fo').onclick = () => Mastil.formas(c);
+}
+function otra(d) { const m = C.enMano(vista), i = m.L.findIndex(x => x.id === m.id); C.ponForma(vista, m.L[(i+d+m.L.length)%m.L.length].id); dibuja(); $('l-pop').querySelector(`[data-fo="${d}"]`).focus(); C.strum(vista); }
+function pop(x, k) { if (x.t != null && C.playing()) return C.seek(x.t); const s = C.song(), i = x.t == null ? k : Math.max(0, s.beats.findLastIndex(b => b <= x.t+.03)); if (!conAudio() && x.c) C.jump(i); C.strum(x.c);
+  $('l-pop').innerHTML = `<div class="pop">${esc(C.name(x.c))}<div id="l-di"></div><div>${conAudio() && C.hasAudio() ? '<button id="l-j">Desde aquí</button>' : ''}<button id="l-co">Corregir</button></div></div>`; vista = x.c; dibuja(); $('l-co').onclick = () => C.corrige(i); if ($('l-j')) $('l-j').onclick = () => { C.seek(x.t ?? s.beats[i]+.01); if (!C.playing()) C.toggle(); }; }
 function sync(force) { // canción con audio: marca verso y acorde
   if (!enLetra()) { const b = [...box.querySelectorAll('#grid [data-i]')].findLast(e => +e.dataset.i <= C.cur()); if (!b || b.classList.contains('on')) return; box.querySelector('#grid .on')?.classList.remove('on'); b.classList.add('on'); const r = b.getBoundingClientRect(); if (C.playing() && (r.bottom > innerHeight*.62 || r.top < 60)) box.scrollTo({ top:box.scrollTop+r.top-innerHeight*.3, behavior:suave() }); return; }
   const t = C.time(); let i = -1, k = -1; L.forEach((l, j) => { if (l.t != null && l.t <= t+.1) i = j; }); all.forEach((x, j) => { if (x.t != null && x.t <= t+.05 && (k < 0 || x.t >= all[k].t)) k = j; });
@@ -106,5 +116,5 @@ async function open() { const ya = !box.hidden; box.hidden = false; document.bod
 function close() { if (box.hidden) return; box.hidden = true; box.innerHTML = ''; run = 0; barra(); document.body.style.overflow = ''; try { wake?.release(); } catch {} wake = null; if (C.playing()) C.toggle(); }
 const pinta = () => { if (!box.hidden && $('l-r')) draw(); };
 addEventListener('keydown', e => { if (box.hidden || /TEXTAREA|INPUT/.test(e.target.tagName)) return; if (e.key === 'Escape') { if (vuelo || $('l-pop')?.innerHTML) { vuelo = null; vuela(); $('l-pop').innerHTML = ''; } else if ($('l-b')) $('l-b').click(); else $('l-x').click(); } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ($('l-p') || $('l-k'))?.click(); } });
-return { open, close, isCh, titulo, pinta, letra() { if (!C.song().letra) return edit(); modo = 'letra'; draw(); } };
+return { open, close, isCh, titulo, pinta, tira, letra() { if (!C.song().letra) return edit(); modo = 'letra'; draw(); } };
 })();

@@ -39,6 +39,7 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 - **Acordes** de un archivo de audio o vídeo, del micrófono o de un texto, colocados sobre la letra.
 - **Pistas separadas:** voz, batería, bajo y resto. Silencia la que quieras y toca encima.
 - **Cambio de tono y cejilla**, con las posturas de guitarra, ukelele y piano.
+- **Elige cómo pones cada acorde** en la guitarra, en una canción o en todas.
 - **Partituras**, capturas y PDF guardados con cada canción, y **listas** para tus ensayos.
 
 <br>
@@ -54,6 +55,8 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 <img src="docs/tocar.png" alt="Tocar: ejercicios de guitarra y piano, y partituras" width="100%">
 
 - **31 ejercicios** de piano y guitarra, con metrónomo.
+- **Formas de acordes de guitarra**: unas 3.200, con dedos, trastes y sonido, para 27 tipos de acorde en las doce notas.
+- **Sistema CAGED** explicado en cinco pasos, con práctica.
 - **Tablatura, mástil, teclado y partitura** que avanzan contigo.
 - **Curso de ritmos de guitarra**, con 37 ritmos: rasgueos, punteo con los dedos, bossa nova y flamenco. Cada uno se escucha, se palmea, se toca sin acordes y se toca con acordes. El micrófono te dice si te adelantas, te atrasas o te saltas un golpe, y también vale para el ritmo de tus canciones.
 
@@ -95,6 +98,7 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `biblioteca.js` | Tus canciones y tus listas |
 | `cifra.js` | Saca título, artista y tono de lo que se pega o se comparte |
 | `canciones.js`, `lector.js`, `ritmo.js`, `posturas.js` | La canción abierta y su barra de herramientas, el rasgueo sugerido y las posturas |
+| `formas.js`, `mastil.js` | Base de datos de formas de guitarra, su diccionario y el sistema CAGED |
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
 | `partitura.js` | Partituras |
 | `oido.js`, `tocar.js`, `afinador.js` | Los otros tres apartados |
@@ -114,7 +118,7 @@ python -m http.server 8000
 
 Y abre http://localhost:8000
 
-Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`.
+Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`. Las formas de acordes: `node pruebas/formas.js`.
 
 <details>
 <summary><b>Activar las cuentas (opcional)</b></summary>
@@ -161,7 +165,7 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 - Acordes: [ChordNet](https://github.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition), de Music X Lab (MIT), un modelo convertido a ONNX.
 - Pistas: [Spleeter](https://github.com/deezer/spleeter), de Deezer (MIT), convertido a ONNX. Los ejecuta ONNX Runtime Web (MIT).
 - Partituras: alphaTab (MPL-2.0) y la tipografía Bravura (OFL).
-- Posturas: derivadas en parte de [chords-db](https://github.com/tombatossals/chords-db) (MIT, © 2016 David Rubert).
+- Posturas y formas: derivadas en parte de [chords-db](https://github.com/tombatossals/chords-db) (MIT, © 2016 David Rubert).
 - Sonidos: Salamander Grand Piano, de Alexander Holm, y tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), modificados. Batería: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0). Detalles en `sonidos/CREDITOS.txt`.
 - Ritmos: patrones comunes de cada estilo o propios, sin transcribir canciones ni métodos. Consultado para flamenco: [Cante y toque](https://canteytoque.es/compexp.htm), [Studio Flamenco](https://www.studioflamenco.com/tangos-flamencos), [Flamenco Inside](https://flamencoinside.com/rumba-flamenca-guitar/) y [R. Moore, UCSD](https://pages.ucsd.edu/~moore/solbul.pdf). Para bossa nova: [Guitar Social Club](https://guitarsocialclub.com/en/bossa-nova-guitar-rhythm/), [Fachords](https://www.fachords.com/bossa-nova-guitar-chords/) y [Wikipedia](https://en.wikipedia.org/wiki/Bossa_nova).
 - PDF.js (Apache-2.0), Chromaprint de @unimusic (MIT), cliente de Supabase (MIT).

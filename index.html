@@ -57,7 +57,7 @@
 <textarea id="r-txt" hidden aria-label="Página de la lista" placeholder="Pega aquí la página de la lista"></textarea>
 <form id="r-f" hidden><label class="f"><span>Nombre de la lista</span><input type="text" id="r-nom" maxlength="60" autocomplete="off"></label><div id="r-l"></div><button class="go wide" id="r-ok"></button></form></dialog>
 <dialog class="panel" id="p-elige" aria-labelledby="t-elige"><h2 id="t-elige"></h2><div class="fil1"><i data-i="find"></i><input type="search" id="e-f" placeholder="Título o artista" aria-label="Filtrar"></div><div id="e-l"></div><button class="go wide" data-cierra>Listo</button></dialog>
-<dialog class="panel ancho" id="p-ver" aria-labelledby="t-ver"><h2 id="t-ver">Acordes de la canción</h2><div id="used"></div><button class="plano" id="tira" aria-pressed="false"></button>
+<dialog class="panel ancho" id="p-ver" aria-labelledby="t-ver"><h2 id="t-ver">Acordes de la canción</h2><p class="soft" id="used-n">Toca un acorde para cambiar su forma.</p><div id="used"></div><button class="plano" id="tira" aria-pressed="false"></button>
 <div class="dg"><label class="f"><span>Ver como</span><select id="view"><option value="g">Guitarra</option><option value="u">Ukelele</option><option value="p">Piano</option><option value="n">Solo nombres</option></select></label>
 <label class="f"><span>Nombres</span><select id="nota"><option value="es">Do Re Mi</option><option value="en">C D E</option><option value="num">Grados (I IV V)</option></select></label>
 <label class="f"><span>Acordes</span><select id="simple"><option value="0">Completos</option><option value="1">Simples, sin séptimas</option></select></label></div></dialog>
@@ -66,6 +66,7 @@
 <label class="f"><span>Compás</span><select id="bpb"><option value="4">4 tiempos</option><option value="3">3 tiempos</option><option value="6">6 tiempos</option><option value="2">2 tiempos</option></select></label><div class="f" id="f-shift"><span>Inicio de compás</span><button id="shift">Mover un tiempo</button></div></div><p class="soft pq" id="ri-e"></p></dialog>
 <dialog class="panel" id="p-tocar" aria-labelledby="t-tocar"><h2 id="t-tocar">Tocar encima</h2><p id="psum" class="soft"></p><div id="pistas"><div id="pbody"></div></div></dialog>
 <dialog class="panel" id="p-video" aria-labelledby="t-video"><h2 id="t-video">Tutorial en vídeo</h2><p id="ysum" class="soft"></p><div id="tutorial"><div id="ybody"></div></div></dialog>
+<dialog class="panel ancho" id="p-formas" aria-labelledby="t-formas"><h2 id="t-formas"></h2><p class="soft" id="fo-n"></p><div id="fo-l"></div><button class="plano" id="fo-c">Qué es «forma de Mi»</button><div class="fpie"><button id="fo-s"></button><button class="go" id="fo-ok"></button></div></dialog>
 <dialog class="panel" id="p-corrige" aria-labelledby="t-corrige"><h2 id="t-corrige"></h2><div class="dg"><label class="f"><span>Nota</span><select id="er"></select></label><label class="f"><span>Tipo</span><select id="eq"></select></label></div><div class="row" style="margin-top:18px"><button class="go" id="e1">Cambiar aquí</button><button id="eall">En toda la canción</button></div></dialog>
 <dialog class="panel" id="p-otros" aria-labelledby="t-otros"><h2 id="t-otros">Más</h2><div class="opc"><button id="o-ficha" data-ficha><i data-i="edit"></i><span><b>Ficha</b><small>Título, artista, tono, bpm y capturas</small></span></button><button id="o-letra"><i data-i="text"></i><span><b id="o-lt"></b><small>Para ver los acordes encima de cada verso</small></span></button><button id="o-fix"><i data-i="ok"></i><span><b>Corregir un acorde</b><small>También puedes tocarlo en la canción</small></span></button><button id="copy"><i data-i="copy"></i><span><b>Copiar</b><small>El texto con sus acordes</small></span></button><button id="practice"><i data-i="ear"></i><span><b>Practicar el oído</b><small>Ejercicios con los acordes de esta canción</small></span></button></div></dialog>
 <dialog class="panel ancho" id="p-curso" aria-labelledby="t-curso"><h2 id="t-curso"></h2><div id="cu-aj2"></div><button class="go wide" data-cierra>Listo</button></dialog>
@@ -77,10 +78,10 @@
 <script src="quiro.js"></script>
 <script src="dsp.js"></script>
 <script src="sonido.js"></script>
-<script src="cifra.js"></script><script src="posturas.js"></script><script src="partitura.js"></script><script src="canciones.js"></script><script src="repertorio.js"></script><script src="biblioteca.js"></script><script src="pistas.js"></script><script src="instrumentos.js"></script><script src="tutorial.js"></script>
+<script src="cifra.js"></script><script src="posturas.js"></script><script src="formas.js"></script><script src="partitura.js"></script><script src="canciones.js"></script><script src="repertorio.js"></script><script src="biblioteca.js"></script><script src="pistas.js"></script><script src="instrumentos.js"></script><script src="tutorial.js"></script>
 <script src="lector.js"></script><script src="ritmo.js"></script>
 <script src="oido.js"></script>
-<script src="golpes.js"></script><script src="lecciones.js"></script><script src="curso.js"></script><script src="tocar.js"></script>
+<script src="golpes.js"></script><script src="lecciones.js"></script><script src="curso.js"></script><script src="mastil.js"></script><script src="tocar.js"></script>
 <script src="tono.js"></script><script src="afinador.js"></script>
 <script src="instalar.js"></script>
 <script src="nube.js"></script>
