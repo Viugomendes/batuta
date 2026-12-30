@@ -4,7 +4,7 @@ const norma = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const mayus = s => s.replace(/(^|\s)\p{L}/gu, x => x.toUpperCase());
 
 // El enlace de Cifra Club ya lleva artista y canción: cifraclub.com.br/artista/cancion/
-const NO = /^(assine|mais|explorar|novidades|videos|afinador|metronomo|dicionario-de-acordes|cadastro|enviar|pedir-videoaula|ajuda|store|company|listas?|repertorios?|favoritos|aprenda|academy|blog|mais-acessadas|top|estilos|letra|musico|contrib|playlists|cifras|artistas|busca|videoaulas|app|p|usuario)$/;
+const NO = /^(assine|mais|explorar|novidades|videos|afinador|metronomo|dicionario-de-acordes|cadastro|enviar|pedir-videoaula|ajuda|store|company|support|listas?|repertorios?|favoritos|aprenda|academy|blog|mais-acessadas|top|estilos|letra|musico|contrib|playlists|cifras|artistas|busca|videoaulas|app|p|usuario)$/;
 function deEnlace(txt) {
   for (const [, x] of String(txt || '').matchAll(/(?:^|[^\w./-])((?:https?:\/\/)?(?:[\w-]+\.)*cifraclub\.com(?:\.br)?\/[^\s"'<>«»“”)]*)/gi)) {
     let u; try { u = new URL(/^https?:/i.test(x) ? x : 'https://'+x); } catch { continue; } if (!/(^|\.)cifraclub\.com(\.br)?$/.test(u.hostname)) continue;

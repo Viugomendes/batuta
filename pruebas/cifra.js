@@ -27,6 +27,7 @@ assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/legiao-urbana/tempo-p
 assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/musico/49639055/'), null);
 assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/@43123914/repertorio/'), null);
 assert.equal(C.deEnlace(URL_LISTA), null);
+assert.equal(C.deEnlace('https://www.cifraclub.com/support/home/'), null);
 // Listas
 const X = C.lista([{ href:'https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/#instrument=guitar', textos:['Tempo Perdido Legião Urbana','Tempo Perdido','Legião Urbana'] }, { href:'https://www.cifraclub.com/legiao-urbana/tempo-perdido/simplificada.html', textos:[] }, { href:'https://www.cifraclub.com.br/grupo/gota-dagua/', textos:['1',"Gota d'Água - Grupo"] }, { href:'https://www.cifraclub.com.br/estilos/mpb/', textos:['MPB'] }, { href:'https://www.cifraclub.com.br/musico/1/favoritos/', textos:['Listas'] }]);
 assert.deepEqual(X, [{ title:'Tempo Perdido', artista:'Legião Urbana', enlace:U }, { title:"Gota d'Água", artista:'Grupo', enlace:'https://www.cifraclub.com.br/grupo/gota-dagua/' }]);
