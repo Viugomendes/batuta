@@ -1,6 +1,6 @@
 // Tus canciones y tus listas
 window.Biblioteca = (() => {
-const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt()+';'), C = Canciones;
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt()+';'), C = Canciones, DENTRO = /claude/.test(location.hostname);
 const todas = () => Datos.get('songs', []), listas = () => C.listas(), n = x => x === 1 ? '1 canción' : x+' canciones';
 let ver = null, filtro = '', cual = null, para = null; // ver: lista abierta; cual: canción o lista del panel; para: canción que estrena una lista
 const casa = (s, q) => Cifra.norma(s.title+' '+(s.info?.artista || '')).includes(Cifra.norma(q)), alfa = (a, b) => a.localeCompare(b, 'es', { sensitivity:'base', numeric:true });
@@ -51,8 +51,8 @@ function marca() { const l = listas().find(x => x.id === ver), a = todas().filte
 $('e-f').oninput = marca; $('e-l').onclick = e => { const b = e.target.closest('[data-pon]'); if (!b) return; pon(ver, b.dataset.pon); b.setAttribute('aria-pressed', listas().find(l => l.id === ver).ids.includes(b.dataset.pon)); };
 
 /* ---------- Traer una lista de Cifra Club: se pega su página, la app no la lee ---------- */
-let trae = []; const dice = (t, bien) => { $('r-info').textContent = t; $('r-info').classList.toggle('bien', !!bien); };
-const COMO = 'Abre tu lista en el navegador, copia la página entera (Ctrl+A y Ctrl+C) y pulsa Pegar. Llegan los títulos, los artistas y los enlaces. Las cifras se añaden después.';
+let trae = []; const listasEnCurso = new Set(), dice = (t, bien) => { $('r-info').textContent = t; $('r-info').classList.toggle('bien', !!bien); };
+const COMO = 'Pega el enlace de la lista o abre tu lista en el navegador, copia la página entera (Ctrl+A y Ctrl+C) y pulsa Pegar. Llegan los títulos, los artistas y los enlaces. Las cifras se añaden después.';
 const doc = h => new DOMParser().parseFromString(h || '', 'text/html');
 function deLista(texto, html) { // el portapapeles guarda también los enlaces de la página
   const textos = e => { const o = [], w = e.ownerDocument.createTreeWalker(e, 4); while (w.nextNode() && o.length < 40) if (w.currentNode.data.trim()) o.push(w.currentNode.data.replace(/\s+/g, ' ').trim()); return o; };
@@ -60,10 +60,23 @@ function deLista(texto, html) { // el portapapeles guarda también los enlaces d
 }
 function limpiaTraer() { trae = []; $('r-f').hidden = true; $('r-txt').hidden = true; $('r-txt').value = ''; dice(COMO); }
 document.addEventListener('click', e => { if (e.target.closest('[data-panel=p-traer]')) limpiaTraer(); });
-function recibe({ texto = '', html = '' }) {
+function recibe({ texto = '', html = '', nombre = '' }) {
   if (!Panel.abierto('p-traer')) { limpiaTraer(); Panel.abre('p-traer'); } trae = deLista(texto, html).map(x => ({ ...x, si:true })); $('r-f').hidden = !trae.length; $('r-txt').hidden = !!trae.length;
-  if (!trae.length) return dice('No encuentro canciones en lo que has copiado. Copia la página de la lista desde el navegador, no desde la app de Cifra Club. También puedes escribir una por línea: «Título - Artista».');
-  const h = [...doc(html).querySelectorAll('h1,h2')].map(x => x.textContent.replace(/\s+/g, ' ').trim()).find(x => x && x.length < 61 && !/cifra ?club|cookies|datos|dados|men[uú]/i.test(x)); $('r-nom').value = h || 'Lista de Cifra Club'; dice(`He encontrado ${n(trae.length)}. Quita las que no quieras y ponle nombre a la lista.`, 1); filasTraer(); $('p-traer').scrollTop = 0;
+  if (!trae.length) {
+    const url = Cifra.deListaEnlace(texto), api = typeof CONFIG === 'object' && CONFIG && CONFIG.scraperLista;
+    if (api && url && !DENTRO) {
+      if (listasEnCurso.has(url)) return;
+      listasEnCurso.add(url); dice('Trayendo la lista de Cifra Club… puede tardar unos segundos.', 1);
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
+      return fetch(api+'?url='+encodeURIComponent(url), { signal:c.signal }).then(async r => {
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json(); if (!d?.html) throw new Error('La respuesta no contiene HTML.');
+        return recibe({ texto:'', html:d.html, nombre:d.nombre || '' });
+      }).catch(() => dice('No encuentro canciones en lo que has copiado. Copia la página de la lista desde el navegador, no desde la app de Cifra Club. También puedes escribir una por línea: «Título - Artista». Si la lista es privada, el servidor no puede verla; usa su enlace público de «Compartilhar», o copia la página entera desde el navegador.')).finally(() => { clearTimeout(t); listasEnCurso.delete(url); });
+    }
+    return dice('No encuentro canciones en lo que has copiado. Copia la página de la lista desde el navegador, no desde la app de Cifra Club. También puedes escribir una por línea: «Título - Artista».');
+  }
+  const h = [...doc(html).querySelectorAll('h1,h2')].map(x => x.textContent.replace(/\s+/g, ' ').trim()).find(x => x && x.length < 61 && !/cifra ?club|cookies|datos|dados|men[uú]/i.test(x)); $('r-nom').value = h || nombre || 'Lista de Cifra Club'; dice(`He encontrado ${n(trae.length)}. Quita las que no quieras y ponle nombre a la lista.`, 1); filasTraer(); $('p-traer').scrollTop = 0;
 }
 function filasTraer() { $('r-l').innerHTML = trae.map((x, i) => `<button type="button" class="can" data-x="${i}" aria-pressed="${x.si}"><span><b>${esc(x.title)}</b><small>${esc(x.artista)}${Repertorio.guardadas(x).length ? ' · Ya la tienes' : ''}</small></span><i class="ck">${Ico('ok')}</i></button>`).join(''); cuentaTraer(); }
 const cuentaTraer = () => { const k = trae.filter(x => x.si).length; $('r-ok').disabled = !k; $('r-ok').textContent = k ? `Crear lista con ${n(k)}` : 'Elige alguna canción'; };

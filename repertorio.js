@@ -32,6 +32,7 @@ function abreCifra(s) { // s: rellenar una canción que ya tiene ficha
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-panel=p-cifra]')) abreCifra(); });
 async function procesa(t) { // lo pegado: si trae título y acordes, se guarda sin preguntar nada más
+  if (Cifra.deListaEnlace(t)) { Biblioteca.trae({ texto:t, html:'' }); return; }
   let m = Cifra.lee(t), n = C.cuenta(m.texto), traida = null;
   if (!n && m.title && m.enlace && typeof CONFIG === 'object' && CONFIG && CONFIG.scraper && !DENTRO) {
     if (enlacesEnCurso.has(m.enlace)) return;
@@ -53,6 +54,13 @@ function añade(f, en) { // guarda, abre la letra y completa la ficha por detrá
 }
 async function auto(s) { if (enCurso.has(s)) return; enCurso.add(s); try { await completaSola(s); } finally { enCurso.delete(s); } }
 const enCurso = new WeakSet();
+const cifrasEnCurso = new Set();
+async function traeSola(s) {
+  if (!s || !hueca(s) || !s.info?.enlace || !CONFIG.scraper || DENTRO || !navigator.onLine || cifrasEnCurso.has(s.id)) return;
+  cifrasEnCurso.add(s.id);
+  try { const f = await Cifra.desdeEnlace(s.info.enlace); if (f && C.cuenta(f.texto) > 1 && hueca(s)) añade({ ...f, title:f.title || s.title, artista:f.artista || s.info?.artista }, s); }
+  finally { cifrasEnCurso.delete(s.id); }
+}
 async function completaSola(s) { // corrige tildes y añade álbum, año y tempo; nunca pisa lo que se haya escrito a mano
   if (DENTRO || !navigator.onLine || !s.title) return; const t0 = s.title, a0 = s.info?.artista || '', q = t0+' '+a0, corto = x => Cifra.norma(String(x).replace(/\s*[([].*$|\s+-\s+.*$/, '')), T = corto(t0) || Cifra.norma(t0), A = Cifra.norma(a0);
   const casa = L => { const v = L.filter(x => corto(x.title) === T && (!A || [Cifra.norma(x.artista)].some(y => y === A || y.startsWith(A+' ') || y.endsWith(' '+A)))); const e = v.filter(x => Cifra.norma(x.title) === Cifra.norma(t0)), w = e.length ? e : v; return w.filter(x => x.anio).sort((x, y) => x.anio-y.anio)[0] || w[0]; }; // mejor la original que un directo
@@ -112,7 +120,9 @@ $('capt').onchange = e => { const f = [...e.target.files]; e.target.value = ''; 
 async function recibido() { // lo que llega con «Compartir» en el móvil
   if (location.hash !== '#compartido') return; history.replaceState(null, '', location.pathname+'#canciones'); dispatchEvent(new Event('hashchange')); let c, r, f; try { c = await caches.open('batuta-recibido'); r = await c.match('texto'); f = await c.match('archivo'); await caches.delete('batuta-recibido'); } catch { return; }
   if (f) { const b = await f.blob(), n = decodeURIComponent(f.headers.get('x-nombre') || 'Compartido'), file = new File([b], n, { type:b.type }); return esDoc(file) ? adjunta([file]) : C.carga(file); }
-  if (!r) return; const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { texto:t }; } const m = Cifra.compartido(d || {}), p = pendiente();
+  if (!r) return; const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { texto:t }; }
+  const lista = d?.enlace || d?.texto || ''; if (Cifra.deListaEnlace(lista)) { Biblioteca.trae({ texto:lista, html:'' }); return; }
+  const m = Cifra.compartido(d || {}), p = pendiente();
   if (m.enlace && !C.cuenta(m.texto) && !guardadas(m).some(s => !hueca(s))) { // solo llegó el enlace: traer la cifra entera
     abreCifra(); campos(m); info('Trayendo la cifra de Cifra Club… puede tardar unos segundos.', 1);
     const traida = await Cifra.desdeEnlace(m.enlace);
@@ -151,6 +161,6 @@ document.addEventListener('click', e => { if (e.target.closest('[data-ficha]')) 
 function edita() { pinta(); Panel.abre('p-ficha'); }
 $('dbody').addEventListener('change', e => { const n = e.target.dataset.f, v = e.target.value.trim(), s = C.song(); if (!n) return;
   if (n === 'title') { if (v) s.title = v; } else if (n === 'key') { if (v) { const [r, m] = v.split(','); s.key = { r:+r, minor:m === '1' }; } } else if (n === 'bpm') { const b = Math.round(+v.replace(',', '.')); if (b > 20 && b < 400) { s.bpm = b; if (s.info) delete s.info.est; } } else s.info = { ...s.info, [n]:v }; C.save(); C.draw(); deriva(); Lector.titulo(); });
-C.alAbrir.push(s => { pinta(); if (!s.lines?.length || s.bpm || !s.info?.artista || s.info.bus) return; setTimeout(() => { if (C.song() === s && !s.bpm && !s.info.bus) auto(s); }, 1500); }); pinta(); // las guardadas sin velocidad la buscan una vez
+C.alAbrir.push(s => { pinta(); traeSola(s); if (!s.lines?.length || s.bpm || !s.info?.artista || s.info.bus) return; setTimeout(() => { if (C.song() === s && !s.bpm && !s.info.bus) auto(s); }, 1500); }); pinta(); // las guardadas sin velocidad la buscan una vez
 return { portapapeles, guardadas, hueca, verDocs, olvida, adjunta, completa, camelot, busca, edita };
 })();

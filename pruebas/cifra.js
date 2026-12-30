@@ -17,6 +17,10 @@ const S = (a, b, c) => C.compartido({ titulo:a, texto:b, enlace:c }), U = 'https
 for (const x of [S('Tempo Perdido - Legião Urbana - Cifra Club', U), S('Tempo Perdido - Legião Urbana - Cifra Club', '', U)]) { es(x, 'Tempo Perdido', 'Legião Urbana', ''); assert.equal(x.enlace, U); assert.equal(x.texto, ''); }
 es(S('', U), 'Tempo perdido', 'Legiao Urbana', ''); assert(S('', U).aprox); es(S('', 'Olha essa cifra '+U+'simplificada.html'), 'Tempo perdido', 'Legiao Urbana', ''); es(S('Tempo Perdido - Legião Urbana - Cifra Club', HOJA+'\n'+U), 'Tempo Perdido', 'Legião Urbana', '');
 for (const x of ['https://www.cifraclub.com.br/', 'https://www.cifraclub.com.br/legiao-urbana/', 'https://www.cifraclub.com.br/academy/cursos/', 'https://malo.com/cifraclub.com.br.html', 'https://notcifraclub.com/a/b/', 'https://ejemplo.com/a/b']) assert.equal(C.deEnlace(x), null, x);
+const URL_LISTA = 'https://www.cifraclub.com.br/@43123914/repertorio/51055173/';
+assert.equal(C.deListaEnlace('Mira esta lista: '+URL_LISTA), URL_LISTA);
+assert.equal(C.deListaEnlace('cifraclub.com.br/@usuario/repertorio/123'), 'https://www.cifraclub.com.br/@usuario/repertorio/123/');
+assert.equal(C.deEnlace(URL_LISTA), null);
 // Listas
 const X = C.lista([{ href:'https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/#instrument=guitar', textos:['Tempo Perdido Legião Urbana','Tempo Perdido','Legião Urbana'] }, { href:'https://www.cifraclub.com/legiao-urbana/tempo-perdido/simplificada.html', textos:[] }, { href:'https://www.cifraclub.com.br/grupo/gota-dagua/', textos:['1',"Gota d'Água - Grupo"] }, { href:'https://www.cifraclub.com.br/estilos/mpb/', textos:['MPB'] }, { href:'https://www.cifraclub.com.br/musico/1/favoritos/', textos:['Listas'] }]);
 assert.deepEqual(X, [{ title:'Tempo Perdido', artista:'Legião Urbana', enlace:U }, { title:"Gota d'Água", artista:'Grupo', enlace:'https://www.cifraclub.com.br/grupo/gota-dagua/' }]);

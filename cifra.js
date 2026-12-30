@@ -8,9 +8,19 @@ const NO = /^(assine|mais|explorar|novidades|videos|afinador|metronomo|dicionari
 function deEnlace(txt) {
   for (const [, x] of String(txt || '').matchAll(/(?:^|[^\w./-])((?:https?:\/\/)?(?:[\w-]+\.)*cifraclub\.com(?:\.br)?\/[^\s"'<>«»“”)]*)/gi)) {
     let u; try { u = new URL(/^https?:/i.test(x) ? x : 'https://'+x); } catch { continue; } if (!/(^|\.)cifraclub\.com(\.br)?$/.test(u.hostname)) continue;
-    let p; try { p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { continue; } if (p.length < 2 || NO.test(p[0]) || /\.html?$/.test(p[1])) continue;
+    let p; try { p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { continue; } if (p[0]?.startsWith('@') || p.some(x => x.toLowerCase() === 'repertorio') || p.length < 2 || NO.test(p[0]) || /\.html?$/.test(p[1])) continue;
     const t = p[1].replace(/-/g, ' ').trim(), a = p[0].replace(/-/g, ' ').trim(); if (t && a) return { title:t[0].toUpperCase()+t.slice(1), artista:mayus(a), enlace:`https://www.cifraclub.com.br/${p[0]}/${p[1]}/`, aprox:1 }; // aprox: sin tildes, se corrige con el catálogo
   } return null;
+}
+function deListaEnlace(txt) {
+  for (const [, x] of String(txt || '').matchAll(/(?:^|[^\w./-])((?:https?:\/\/)?(?:www\.)?cifraclub\.com\.br\/[^\s"'<>«»“”)]*)/gi)) {
+    let u; try { u = new URL(/^https?:/i.test(x) ? x : 'https://'+x); } catch { continue; }
+    if (!/^(?:www\.)?cifraclub\.com\.br$/.test(u.hostname)) continue;
+    let p; try { p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { continue; }
+    if (p.length < 3 || !p[0].startsWith('@') || p[1].toLowerCase() !== 'repertorio' || !/^\d+/.test(p[2])) continue;
+    return `https://www.cifraclub.com.br/${p[0]}/repertorio/${p[2].match(/^\d+/)[0]}/`;
+  }
+  return null;
 }
 // Trae la cifra completa de un enlace de Cifra Club a través del servidor intermedio (CONFIG.scraper)
 async function desdeEnlace(enlace) {
@@ -65,6 +75,6 @@ function listaTexto(t) {
   const L = String(t || '').split('\n').map(l => l.trim()).filter(Boolean), u = lista(L.map(l => ({ href:l, textos:[] }))); if (u.length) return u;
   return L.map(l => l.replace(/^\d+\s*[.)-]\s*/, '').match(/^(.{1,120}?)\s+[-–]\s+(.{1,120})$/)).filter(m => m && !/cifra ?club/i.test(m[0])).map(m => ({ title:m[1].trim(), artista:m[2].trim() }));
 }
-return { lista, listaTexto, lee, deEnlace, desdeEnlace, deTitulo, compartido, norma };
+return { lista, listaTexto, lee, deEnlace, deListaEnlace, desdeEnlace, deTitulo, compartido, norma };
 })();
 if (typeof module === 'object') module.exports = Cifra;
