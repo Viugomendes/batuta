@@ -68,6 +68,10 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 - **Guitarra, bajo y ukelele**, con varias afinaciones, y modo **cromático**.
 - Toca una cuerda para oírla, o deja que la app la detecte sola.
 
+<br>
+
+**¿Por dónde empiezo?** Pulsa el icono **?** (en el ordenador, **Guía**) y Quiro te explica cada cosa paso a paso.
+
 ## Instalarla
 
 No hay que descargar nada de una tienda. Abre **[viugomendes.github.io/batuta](https://viugomendes.github.io/batuta/)**. La primera vez, la propia web te enseña cómo hacerlo en tu navegador, y luego lo tienes en *Ajustes*. En resumen:
@@ -108,6 +112,7 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `golpes.js` | Oye cuándo tocas y lo compara con el ritmo |
 | `tono.js` | Oye una cuerda y dice cuánto le falta: quita el ruido de fondo, busca el periodo y sigue la nota |
 | `quiro.js` | Mascota en pixel art e iconos |
+| `guia.js` | Guía de uso, explicada por Quiro |
 | `nube.js`, `config.js` | Copia de seguridad y sincronización opcional |
 
 ### Probarla en tu ordenador
@@ -120,7 +125,7 @@ python -m http.server 8000
 
 Y abre http://localhost:8000
 
-Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`. Las formas de acordes: `node pruebas/formas.js`. La traducción de letras: `node pruebas/letra.js`.
+Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`. Las formas de acordes: `node pruebas/formas.js`. La traducción de letras: `node pruebas/letra.js`. Que la guía nombre botones que existen: `node pruebas/guia.js`.
 
 <details>
 <summary><b>Activar las cuentas (opcional)</b></summary>
