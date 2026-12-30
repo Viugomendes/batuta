@@ -20,6 +20,12 @@ for (const x of ['https://www.cifraclub.com.br/', 'https://www.cifraclub.com.br/
 const URL_LISTA = 'https://www.cifraclub.com.br/@43123914/repertorio/51055173/';
 assert.equal(C.deListaEnlace('Mira esta lista: '+URL_LISTA), URL_LISTA);
 assert.equal(C.deListaEnlace('cifraclub.com.br/@usuario/repertorio/123'), 'https://www.cifraclub.com.br/@usuario/repertorio/123/');
+const URL_MUSICO = 'https://www.cifraclub.com.br/musico/49639055/repertorio/22938885/';
+assert.equal(C.deListaEnlace('https://www.cifraclub.com/musico/49639055/repertorio/22938885/'), URL_MUSICO);
+assert.equal(C.deListaEnlace(URL_MUSICO), URL_MUSICO);
+assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/'), null);
+assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/musico/49639055/'), null);
+assert.equal(C.deListaEnlace('https://www.cifraclub.com.br/@43123914/repertorio/'), null);
 assert.equal(C.deEnlace(URL_LISTA), null);
 // Listas
 const X = C.lista([{ href:'https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/#instrument=guitar', textos:['Tempo Perdido Legião Urbana','Tempo Perdido','Legião Urbana'] }, { href:'https://www.cifraclub.com/legiao-urbana/tempo-perdido/simplificada.html', textos:[] }, { href:'https://www.cifraclub.com.br/grupo/gota-dagua/', textos:['1',"Gota d'Água - Grupo"] }, { href:'https://www.cifraclub.com.br/estilos/mpb/', textos:['MPB'] }, { href:'https://www.cifraclub.com.br/musico/1/favoritos/', textos:['Listas'] }]);

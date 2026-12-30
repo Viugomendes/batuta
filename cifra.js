@@ -13,12 +13,15 @@ function deEnlace(txt) {
   } return null;
 }
 function deListaEnlace(txt) {
-  for (const [, x] of String(txt || '').matchAll(/(?:^|[^\w./-])((?:https?:\/\/)?(?:www\.)?cifraclub\.com\.br\/[^\s"'<>«»“”)]*)/gi)) {
+  for (const [, x] of String(txt || '').matchAll(/(?:^|[^\w./-])((?:https?:\/\/)?(?:www\.)?cifraclub\.com(?:\.br)?\/[^\s"'<>«»“”)]*)/gi)) {
     let u; try { u = new URL(/^https?:/i.test(x) ? x : 'https://'+x); } catch { continue; }
-    if (!/^(?:www\.)?cifraclub\.com\.br$/.test(u.hostname)) continue;
+    if (!/^(?:www\.)?cifraclub\.com(?:\.br)?$/.test(u.hostname)) continue;
     let p; try { p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { continue; }
-    if (p.length < 3 || !p[0].startsWith('@') || p[1].toLowerCase() !== 'repertorio' || !/^\d+/.test(p[2])) continue;
-    return `https://www.cifraclub.com.br/${p[0]}/repertorio/${p[2].match(/^\d+/)[0]}/`;
+    let ruta;
+    if (p[0].startsWith('@') && p[1]?.toLowerCase() === 'repertorio' && /^\d+/.test(p[2] || '')) ruta = [p[0], 'repertorio', p[2].match(/^\d+/)[0]];
+    else if (p[0].toLowerCase() === 'musico' && /^\d+$/.test(p[1] || '') && p[2]?.toLowerCase() === 'repertorio' && /^\d+/.test(p[3] || '')) ruta = [p[0], p[1], p[2], p[3].match(/^\d+/)[0]];
+    else continue;
+    return `https://www.cifraclub.com.br/${ruta.join('/')}/`;
   }
   return null;
 }
