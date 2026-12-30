@@ -22,6 +22,7 @@ const misma = (a, b) => Cifra.norma(a.title) === Cifra.norma(b.title) && (!a.art
 const guardadas = f => Datos.get('songs', []).filter(s => f.enlace && s.info?.enlace === f.enlace || f.title && misma(f, { title:s.title, artista:s.info?.artista }));
 const hueca = s => s && s.lines && !s.lines.length && !s.docs?.length;
 let hueco = null, leida = null, tq, turno = 0; // hueco: canción que solo tiene ficha y va a recibir la cifra
+const enlacesEnCurso = new Set();
 const INFO = 'Copia la página de la cifra, o su enlace, y pulsa Pegar. Relleno yo el título, el artista, el tono y lo demás.';
 const info = (t, bien) => { $('c-info').textContent = t; $('c-info').classList.toggle('bien', !!bien); };
 const enlaza = () => { $('cc').href = leida?.enlace || cifra([$('c-tit').value, $('c-art').value].join(' ').trim()); $('cc').textContent = leida?.enlace ? 'Abrir en Cifra Club' : 'Buscar en Cifra Club'; };
@@ -30,8 +31,15 @@ function abreCifra(s) { // s: rellenar una canción que ya tiene ficha
   hueco = s || null; leida = null; ficha = null; $('res').innerHTML = ''; $('fq').reset(); $('paste').value = Datos.get('draft', ''); const p = !s && pendiente(); if (s) { leida = { enlace:s.info?.enlace }; campos({ title:s.title, artista:s.info?.artista }); } else if (p) { leida = { enlace:p.enlace }; campos(p); } enlaza(); info(INFO); if (!$('p-cifra').open) Panel.abre('p-cifra'); $('pega').focus({ preventScroll:true });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-panel=p-cifra]')) abreCifra(); });
-function procesa(t) { // lo pegado: si trae título y acordes, se guarda sin preguntar nada más
-  const m = Cifra.lee(t), n = C.cuenta(m.texto); if (m.title) leida = m; else if (n) leida = { ...leida, ...m, title:'', artista:'', enlace:m.enlace || leida?.enlace }; if (m.title) { ficha = null; campos(m); }
+async function procesa(t) { // lo pegado: si trae título y acordes, se guarda sin preguntar nada más
+  let m = Cifra.lee(t), n = C.cuenta(m.texto), traida = null;
+  if (!n && m.title && m.enlace && typeof CONFIG === 'object' && CONFIG && CONFIG.scraper && !DENTRO) {
+    if (enlacesEnCurso.has(m.enlace)) return;
+    enlacesEnCurso.add(m.enlace); info('Trayendo la cifra de Cifra Club… puede tardar unos segundos.', 1);
+    try { traida = await Cifra.desdeEnlace(m.enlace); } finally { enlacesEnCurso.delete(m.enlace); }
+    if (traida && C.cuenta(traida.texto) > 1) { m = { ...m, ...traida, title:traida.title || m.title, artista:traida.artista || m.artista, tono:traida.tono || m.tono, enlace:traida.enlace || m.enlace }; n = C.cuenta(m.texto); }
+  }
+  if (m.title) leida = traida || m; else if (n) leida = { ...leida, ...m, title:'', artista:'', enlace:m.enlace || leida?.enlace }; if (m.title) { ficha = null; campos(m); }
   if (n) { $('paste').value = m.texto; Datos.set('draft', m.texto); if ($('c-tit').value.trim()) return guarda(); info(`Tengo la cifra, con ${n} acordes. ¿Qué canción es? Escribe el título y elígela.`, 1); $('c-tit').focus(); return; }
   if (m.title) { $('paste').value = ''; espera({ title:m.title, artista:m.artista, enlace:m.enlace, aprox:m.aprox }); return info(`Es «${m.title}», de ${m.artista || 'artista desconocido'}. Ahora copia la cifra y vuelve a pulsar Pegar.`, 1); }
   info('No veo acordes en ese texto. Tienen que ir en su propia línea, encima de la letra, o entre corchetes.');
