@@ -39,6 +39,7 @@ Batuta es una app web para músicos. Dale una canción y te dice los acordes. Qu
 - **Acordes** de un archivo de audio o vídeo, del micrófono o de un texto, colocados sobre la letra.
 - **Pistas separadas:** voz, batería, bajo y resto. Silencia la que quieras y toca encima.
 - **Cambio de tono y cejilla**, con las posturas de guitarra, ukelele y piano.
+- **Modo «Letra»**, sin acordes ni tablaturas, con traducción debajo de cada verso entre español, inglés y portugués.
 - **Elige cómo pones cada acorde** en la guitarra, en una canción o en todas.
 - **Partituras**, capturas y PDF guardados con cada canción, y **listas** para tus ensayos.
 
@@ -79,7 +80,7 @@ No hay que descargar nada de una tienda. Abre **[viugomendes.github.io/batuta](h
 
 ## Privacidad
 
-El audio se analiza **en tu dispositivo** y no se sube a ningún sitio. Tus canciones y tu progreso se guardan en tu navegador.
+El audio se analiza y las letras se traducen **en tu dispositivo**: no se suben a ningún sitio. Tus canciones y tu progreso se guardan en tu navegador.
 
 Solo sale algo si lo pides tú: al buscar los datos de una canción se envía lo que escribes en el buscador, al ver un tutorial te conectas a YouTube y, si activas la copia de seguridad, tus datos van a tu cuenta.
 
@@ -98,6 +99,7 @@ HTML, CSS y JavaScript sin framework ni paso de compilación.
 | `biblioteca.js` | Tus canciones y tus listas |
 | `cifra.js` | Saca título, artista y tono de lo que se pega o se comparte |
 | `canciones.js`, `lector.js`, `ritmo.js`, `posturas.js` | La canción abierta y su barra de herramientas, el rasgueo sugerido y las posturas |
+| `traducir.js`, `trad/` | Traducción de letras en el propio dispositivo |
 | `formas.js`, `mastil.js` | Base de datos de formas de guitarra, su diccionario y el sistema CAGED |
 | `repertorio.js` | Búsqueda, ficha, capturas y compartir |
 | `partitura.js` | Partituras |
@@ -118,7 +120,7 @@ python -m http.server 8000
 
 Y abre http://localhost:8000
 
-Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`. Las formas de acordes: `node pruebas/formas.js`.
+Pruebas del motor, con Node: `node pruebas/acordes.js` y `node pruebas/afinador.js`. Lo que se pega o se comparte: `node pruebas/cifra.js`. El curso de ritmos: `node pruebas/ritmos.js`. Las formas de acordes: `node pruebas/formas.js`. La traducción de letras: `node pruebas/letra.js`.
 
 <details>
 <summary><b>Activar las cuentas (opcional)</b></summary>
@@ -156,6 +158,7 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 - El pulso puede salir mal, por ejemplo en ritmos con swing o en canciones rápidas.
 - La app no lee otras webs: la persona copia, captura o comparte lo que quiere guardar.
 - La primera vez, analizar una canción descarga unos 17 MB, y separar pistas, otros 40 MB. En móviles modestos puede faltar memoria.
+- La primera traducción descarga unos 31 MB por idioma, o 56 MB entre español y portugués, que pasa por el inglés. Es automática y puede fallar con juegos de palabras y frases hechas.
 - El curso de ritmos corrige cuándo tocas, no la dirección del rasgueo ni el acorde.
 - El curso no lo ha revisado un profesor. En flamenco, los compases y los acentos están contrastados con varias fuentes, pero los rasgueos están simplificados y el reparto de los acordes por tiempos es orientativo.
 - El micrófono y la instalación dependen del navegador.
@@ -164,6 +167,7 @@ En `config.js` puedes poner claves gratuitas, que serán visibles para cualquier
 
 - Acordes: [ChordNet](https://github.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition), de Music X Lab (MIT), un modelo convertido a ONNX.
 - Pistas: [Spleeter](https://github.com/deezer/spleeter), de Deezer (MIT), convertido a ONNX. Los ejecuta ONNX Runtime Web (MIT).
+- Traducción: [Firefox Translations](https://github.com/mozilla/translations), de Mozilla, y [bergamot-translator](https://github.com/browsermt/bergamot-translator) (MPL-2.0).
 - Partituras: alphaTab (MPL-2.0) y la tipografía Bravura (OFL).
 - Posturas y formas: derivadas en parte de [chords-db](https://github.com/tombatossals/chords-db) (MIT, © 2016 David Rubert).
 - Sonidos: Salamander Grand Piano, de Alexander Holm, y tonejs-instruments, de Nicholaus Brosowsky (CC BY 3.0), modificados. Batería: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0). Detalles en `sonidos/CREDITOS.txt`.

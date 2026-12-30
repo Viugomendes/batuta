@@ -1,0 +1,3 @@
+Traductor: bergamot-translator 0.4.9 (https://github.com/browsermt/bergamot-translator), sin modificar.
+Modelos: Firefox Translations, de Mozilla (https://github.com/mozilla/translations), sin modificar salvo el nombre de los archivos.
+Los dos se distribuyen con la Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
