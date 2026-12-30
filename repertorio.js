@@ -105,6 +105,12 @@ async function recibido() { // lo que llega con «Compartir» en el móvil
   if (location.hash !== '#compartido') return; history.replaceState(null, '', location.pathname+'#canciones'); dispatchEvent(new Event('hashchange')); let c, r, f; try { c = await caches.open('batuta-recibido'); r = await c.match('texto'); f = await c.match('archivo'); await caches.delete('batuta-recibido'); } catch { return; }
   if (f) { const b = await f.blob(), n = decodeURIComponent(f.headers.get('x-nombre') || 'Compartido'), file = new File([b], n, { type:b.type }); return esDoc(file) ? adjunta([file]) : C.carga(file); }
   if (!r) return; const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { texto:t }; } const m = Cifra.compartido(d || {}), p = pendiente();
+  if (m.enlace && !C.cuenta(m.texto) && !guardadas(m).some(s => !hueca(s))) { // solo llegó el enlace: traer la cifra entera
+    abreCifra(); campos(m); info('Trayendo la cifra de Cifra Club… puede tardar unos segundos.', 1);
+    const traida = await Cifra.desdeEnlace(m.enlace);
+    if (traida && C.cuenta(traida.texto) > 1) { m.texto = traida.texto; m.tono = traida.tono || m.tono; m.title = traida.title || m.title; m.artista = traida.artista || m.artista; delete m.aprox; }
+    else Panel.cierra();
+  }
   if (C.cuenta(m.texto) > 1) { // la cifra entera; si antes llegó su enlace, completa esa ficha
     const f = m.title ? m : { ...m, title:p?.title || '', artista:p?.artista || '', enlace:p?.enlace }; if (f.title) return añade(f, guardadas(f).find(hueca)); abreCifra(); return procesa(m.texto); }
   if (m.title) { const ya = guardadas(m); if (ya[0]) { await C.abre(ya[0].id); if (hueca(ya[0])) espera(m); return Aviso(hueca(ya[0]) ? 'Ya tenías la ficha. Falta la cifra.' : 'Esta canción ya la tienes.'); }

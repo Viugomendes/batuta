@@ -12,6 +12,20 @@ function deEnlace(txt) {
     const t = p[1].replace(/-/g, ' ').trim(), a = p[0].replace(/-/g, ' ').trim(); if (t && a) return { title:t[0].toUpperCase()+t.slice(1), artista:mayus(a), enlace:`https://www.cifraclub.com.br/${p[0]}/${p[1]}/`, aprox:1 }; // aprox: sin tildes, se corrige con el catálogo
   } return null;
 }
+// Trae la cifra completa de un enlace de Cifra Club a través del servidor intermedio (CONFIG.scraper)
+async function desdeEnlace(enlace) {
+  let t;
+  try {
+    const api = typeof CONFIG === 'object' && CONFIG && CONFIG.scraper, u = deEnlace(enlace || '');
+    if (!api || !u) return null;
+    const c = new AbortController(); t = setTimeout(() => c.abort(), 30000);
+    const r = await fetch(api + '?url=' + encodeURIComponent(u.enlace), { signal:c.signal });
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !d.texto) return null;
+    return { title:d.title || u.title, artista:d.artist || u.artista, tono:d.tom && d.tom !== 'Original' ? d.tom : '', texto:d.texto, enlace:u.enlace };
+  } catch { return null; } finally { if (t !== undefined) clearTimeout(t); }
+}
 // Título de la pestaña: «Canción - Artista - Cifra Club»
 function deTitulo(txt) {
   for (const l of String(txt || '').split('\n')) { const m = l.trim().replace(/^["“«]|["”»]$/g, '').match(/^(.+?)\s+[-–|]\s+Cifra ?Club\b/i); if (!m) continue; const p = m[1].split(/\s+-\s+/), a = p.length > 1 ? p.pop() : ''; return { title:p.join(' - ').trim(), artista:a.replace(/\s*\([^)]*\)$/, '').trim() }; } return null;
@@ -51,6 +65,6 @@ function listaTexto(t) {
   const L = String(t || '').split('\n').map(l => l.trim()).filter(Boolean), u = lista(L.map(l => ({ href:l, textos:[] }))); if (u.length) return u;
   return L.map(l => l.replace(/^\d+\s*[.)-]\s*/, '').match(/^(.{1,120}?)\s+[-–]\s+(.{1,120})$/)).filter(m => m && !/cifra ?club/i.test(m[0])).map(m => ({ title:m[1].trim(), artista:m[2].trim() }));
 }
-return { lista, listaTexto, lee, deEnlace, deTitulo, compartido, norma };
+return { lista, listaTexto, lee, deEnlace, desdeEnlace, deTitulo, compartido, norma };
 })();
 if (typeof module === 'object') module.exports = Cifra;
